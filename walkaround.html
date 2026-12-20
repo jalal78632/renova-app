@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Renova Walk-Around Quote</title>
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#F6F5F0,#0F1713);--card:light-dark(#FFFFFF,#17221C);--ink:light-dark(#1B2A22,#EEF1EA);--muted:light-dark(#5F6B63,#9AA79E);
+--line:light-dark(#E2E4DC,#26352C);--green:light-dark(#1F4D36,#2E6B4B);--green2:light-dark(#2E6B4B,#3D8761);--gold:light-dark(#9A7428,#D4AE5A);
+--goldsoft:light-dark(#F4ECD6,#2A2517);--field:light-dark(#F6F5F0,#101A15);--on:light-dark(#E8F1EB,#1D3328)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+h1,h2,h3,.fig{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.top{background:var(--green);color:#fff;padding:18px max(3vw,16px)}
+.top .in{max-width:1240px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px 24px;align-items:end;justify-content:space-between}
+.top h1{margin:0;font-size:clamp(24px,3vw,32px);line-height:1.1}
+.top p{margin:2px 0 0;opacity:.85;font-size:14px}
+.top .acts{display:flex;gap:8px;flex-wrap:wrap}
+.btn{font:600 15px system-ui,sans-serif;border-radius:10px;padding:10px 16px;min-height:44px;cursor:pointer;border:1.5px solid var(--line);background:var(--card);color:var(--ink)}
+.top .btn{background:transparent;color:#fff;border-color:rgba(255,255,255,.45)}
+.btn.pri{background:var(--gold);border-color:var(--gold);color:#fff}
+.wrap{max-width:1240px;margin:0 auto;padding:20px max(3vw,16px) 120px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,400px);gap:24px;align-items:start}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.col{display:flex;flex-direction:column;gap:14px}
+label.l{display:block;font-weight:600;font-size:14px;margin:0 0 6px}
+input[type=text],select{width:100%;font:16px system-ui,sans-serif;color:var(--ink);background:var(--field);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media(max-width:600px){.g2,.g3{grid-template-columns:minmax(0,1fr)}}
+.sz{display:flex;flex-wrap:wrap;gap:6px}
+.sz button{flex:1 1 90px;font:600 14px system-ui,sans-serif;color:var(--ink);background:var(--field);border:1.5px solid var(--line);border-radius:10px;padding:8px 6px;min-height:44px;cursor:pointer}
+.sz button small{display:block;font-weight:400;font-size:12px;color:var(--muted)}
+.sz button[aria-pressed=true]{background:var(--green);border-color:var(--green);color:#fff}.sz button[aria-pressed=true] small{color:#dfe9e3}
+.tg{display:flex;align-items:center;gap:8px;font-weight:500;font-size:15px;min-height:44px;cursor:pointer}
+.tg input{width:20px;height:20px;accent-color:var(--green2)}
+details.sec{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+details.sec summary{list-style:none;cursor:pointer;padding:14px 18px;display:flex;align-items:center;gap:10px;font:600 18px system-ui,sans-serif;min-height:52px}
+details.sec summary::-webkit-details-marker{display:none}
+details.sec summary .n{margin-left:auto;font:600 13px system-ui,sans-serif;background:var(--goldsoft);color:var(--gold);border-radius:99px;padding:2px 10px}
+details.sec summary .n:empty{display:none}
+details.sec summary::after{content:"";width:9px;height:9px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);margin:-4px 2px 0 6px}
+details.sec[open] summary::after{transform:rotate(-135deg);margin-top:4px}
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;padding:0 14px 14px}
+.it{display:flex;align-items:flex-start;gap:10px;text-align:left;font:500 15px/1.35 system-ui,sans-serif;color:var(--ink);background:var(--field);border:1.5px solid var(--line);border-radius:12px;padding:11px 12px;min-height:56px;cursor:pointer}
+.it .bx{flex:none;width:20px;height:20px;border:2px solid var(--muted);border-radius:5px;margin-top:1px;display:grid;place-items:center}
+.it[aria-pressed=true]{border-color:var(--green2);background:color-mix(in srgb,var(--green) 10%,var(--card))}
+.it[aria-pressed=true] .bx{background:var(--green2);border-color:var(--green2)}
+.it[aria-pressed=true] .bx::after{content:"";width:5px;height:10px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.it .tx{flex:1}.it .sv{display:block;font-size:13px;color:var(--muted);font-weight:400}
+.pill{flex:none;font:700 12px system-ui,sans-serif;border-radius:6px;padding:2px 6px;margin-top:1px}
+.pC{background:#E4EFE7;color:#1F4D36}.pS{background:#DCE9F5;color:#1E4A73}.pP{background:var(--goldsoft);color:var(--gold)}.pX{background:#F6E2D9;color:#8A3B1E}.pR{background:var(--field);color:var(--muted);border:1px solid var(--line)}
+.quote{position:sticky;top:16px;display:flex;flex-direction:column;gap:12px}
+@media(max-width:900px){.quote{position:static}}
+.hero{background:var(--green);color:#fff;border-radius:16px;padding:20px}
+.hero h2{margin:0;font-size:14px;font-weight:600;opacity:.85}
+.hero .big{font:700 clamp(36px,5vw,48px)/1 system-ui,sans-serif;color:#F3D88A;margin:6px 0 4px;white-space:nowrap}
+.hero .sub{font-size:15px;opacity:.9}
+.hero .pk{font:700 22px system-ui,sans-serif}
+.opt{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-top:1px solid var(--line)}
+.opt:first-of-type{border-top:0;padding-top:0}
+.opt .nm{font-weight:600}.opt .nm small{display:block;font-weight:400;color:var(--muted);font-size:13px}
+.opt .pr{text-align:right;font:600 18px system-ui,sans-serif;white-space:nowrap}.opt .pr small{display:block;font:400 13px system-ui,sans-serif;color:var(--muted)}
+.opt.rec .nm::after{content:"Recommended";margin-left:8px;font:700 11px system-ui,sans-serif;background:var(--gold);color:#fff;border-radius:6px;padding:2px 6px;vertical-align:2px}
+.card h3{margin:0 0 10px;font-size:16px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td{padding:6px 0;border-top:1px solid var(--line);vertical-align:top}td:last-child{text-align:right;white-space:nowrap;padding-left:10px}
+tr:first-child td{border-top:0}
+.ex{display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:8px;align-items:center;margin-bottom:8px;font-size:14px}
+.ex .f{display:flex;align-items:center;gap:4px;background:var(--field);border:1.5px solid var(--line);border-radius:10px;padding:0 10px}
+.ex .f input{border:0;background:transparent;padding:8px 0;min-height:40px;text-align:right}
+.muted{color:var(--muted);font-size:14px;margin:0}
+ul.ref{margin:0;padding-left:18px;font-size:14px}
+.bar{display:none}
+@media(max-width:900px){.bar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--green);color:#fff;padding:10px 16px;gap:12px;align-items:center;justify-content:space-between;font-size:14px}
+.bar b{font:700 20px system-ui,sans-serif;color:#F3D88A}.bar a{color:#fff;font-weight:600}}
+.toast{position:fixed;left:50%;bottom:80px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top"><div class="in">
+  <div><h1>Walk-around quote</h1><p>Tap what you see. Prices use the Renova pricing calculator rates.</p></div>
+  <div class="acts"><button class="btn pri" id="copy" type="button">Copy quote</button><button class="btn" id="reset" type="button">New walk-around</button></div>
+</div></header>
+
+<main class="wrap">
+  <div class="col">
+    <section class="card col" aria-label="Customer and property">
+      <div class="g2">
+        <div><label class="l" for="cname">Customer name</label><input type="text" id="cname" autocomplete="off"></div>
+        <div><label class="l" for="caddr">Address</label><input type="text" id="caddr" autocomplete="off"></div>
+      </div>
+      <div><span class="l">Lawn size</span><div class="sz" id="sizes"></div></div>
+      <div class="g3">
+        <div><label class="l" for="lawnEx">Exact lawn m² (optional)</label><input type="text" id="lawnEx" inputmode="decimal" placeholder="0"></div>
+        <div><label class="l" for="surf">Drive, patio &amp; path m²</label><input type="text" id="surf" inputmode="decimal" value="40"></div>
+        <div><label class="l" for="cond">Grass condition</label><select id="cond"><option value="1">Well kept</option><option value="1.5">Overgrown (1.5×)</option><option value="2">Neglected (2×)</option></select></div>
+      </div>
+      <div class="g3">
+        <div><label class="l" for="bags">Green waste bags</label><input type="text" id="bags" inputmode="numeric" placeholder="0"></div>
+        <div><label class="l" for="trav">Travel hours (one way)</label><input type="text" id="trav" inputmode="decimal" placeholder="0"></div>
+        <div><label class="l" for="seal">Sealing £/m²</label><input type="text" id="seal" inputmode="decimal" value="4.50"></div>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:4px 24px">
+        <label class="tg"><input type="checkbox" id="wet">Wet / heavy grass (+20% mowing)</label>
+        <label class="tg"><input type="checkbox" id="vip">Premium client (+30% garden work)</label>
+      </div>
+    </section>
+    <div id="secs" class="col"></div>
+    <p class="muted"><span class="pill pC">C</span> Classic <span class="pill pS">S</span> Signature <span class="pill pP">P</span> Platinum <span class="pill pX">+£</span> extra, price it yourself <span class="pill pR">Refer</span> specialist, not priced</p>
+  </div>
+
+  <aside class="quote" id="quote" aria-live="polite">
+    <div class="hero" id="hero"></div>
+    <div class="card"><h3>Options to show the customer</h3><div id="opts"></div></div>
+    <div class="card" id="exCard" hidden><h3>Extras (not in any package)</h3><div id="exList"></div><p class="muted">Prices you type here are remembered on this device.</p></div>
+    <div class="card"><h3>One-off breakdown</h3><div id="brk"></div></div>
+    <div class="card" id="refCard" hidden><h3>Mention to the customer</h3><ul class="ref" id="refList"></ul></div>
+    <div class="card"><label class="l" for="disc">Package discount %</label><input type="text" id="disc" inputmode="decimal" value="10" style="max-width:8em"><p class="muted" style="margin-top:6px">Package = everything included over 4 seasonal visits at one-off rates, minus this discount.</p></div>
+  </aside>
+</main>
+<div class="bar" id="bar"></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const JET=3.5,SAND=2.5,CHEM=1.5,FLAT=30;
+const gbp=new Intl.NumberFormat('en-GB',{style:'currency',currency:'GBP'});
+const money=n=>gbp.format(Math.round(n*100)/100);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=id=>{const v=parseFloat(($(id).value||'').replace(/[,£]/g,''));return isFinite(v)&&v>0?v:0};
+const SIZES=[['s','Small','up to 100m²',75],['m','Medium','100–300m²',200],['l','Large','300–600m²',450],['vl','Very large','600–1000m²',800],['xl','Extra large','1000m²+',1200]];
+const RANK={C:1,S:2,P:3};
+const SECS=[
+['Lawns & grass',[
+['l1','Long or uneven grass','C',['mow']],['l2','Untidy edges','C',['mow']],['l3','Grass creeping into beds','C',['maint']],
+['l4','Moss spreading','P',['moss','scar']],['l5','Thatch build-up','P',['scar']],['l6','Compacted soil','P',['aer']],
+['l7','Waterlogged areas','P',['aer']],['l8','Thin or bare patches','P',['seed','dress']],['l9','Persistent weeds or disease','P',['disease']],
+['l10','Overall poor condition','P',['aer','scar','seed','dress','moss']]]],
+['Flowerbeds & borders',[
+['b1','A few visible weeds','C',['weedQ']],['b2','Weeds throughout beds','S',['weedM']],['b3','Overgrown, heavily weeded','P',['weedX']],
+['b4','Borders lost their shape','C',['maint']],['b5','Overgrown or spreading plants','S',['prune']],['b6','Plants blocking paths','S',['prune']],
+['b7','Fallen leaves, dead foliage','C',['maint']],['b8','Dead or dying plants','X',[],'Plant removal / replacement'],['b9','Bare, exposed soil','X',[],'Mulching'],
+['b10','Pests or disease','R',[]]]],
+['Hedges, shrubs & trees',[
+['h1','Uneven hedge sides or top','S',['hedge']],['h2','Tall or complex hedge (ladder)','S',['hedgeT']],['h3','Hedge well over height / too wide','X',[],'Hedge reduction'],
+['h4','Branches blocking paths or windows','S',['prune']],['h5','Dead or damaged small branches','S',['prune']],['h6','Growth pushing on fences','C',['maint']],
+['h7','Unstable tree or major limbs','R',[]]]],
+['Driveways',[
+['d1','General dirt / traffic film','S',['jet']],['d2','Moss between blocks','S',['jet','chem']],['d3','Green algae, slippery','S',['jet','chem']],
+['d4','Black organic staining','S',['jet','chem']],['d5','Weeds through joints','S',['weedM']],['d6','Heavily weeded joints','P',['weedX']],
+['d7','Missing jointing sand','P',['sand']],['d8','Fading or surface wear','P',['seal']],['d9','Needs full restoration','P',['jet','chem','sand','seal']],
+['d10','Oil or fluid stains','X',[],'Oil stain treatment'],['d11','Efflorescence (white salts)','X',[],'Efflorescence treatment'],['d12','Loose or sunken blocks','X',[],'Block paving repair'],
+['d13','Cracked surface or poor drainage','R',[]]]],
+['Patios & paving',[
+['p1','Dirt and grime','C',['jet']],['p2','Visible weeds along edges','C',['weedQ']],['p3','Weeds between slabs, roots in','S',['weedM']],
+['p4','Green algae','S',['jet','chem']],['p5','Black spots (likely lichen)','S',['chem']],['p6','Moss in joints','S',['chem']],
+['p7','Slippery shaded areas','S',['jet','chem']],['p8','Tired, weathered patio','P',['jet','chem','seal']],['p9','Rust stains','X',[],'Rust stain treatment'],
+['p10','Missing or damaged pointing','X',[],'Re-pointing'],['p11','Loose or rocking slabs','X',[],'Slab repair'],['p12','Water pooling','R',[]]]],
+['Paths, steps & entrances',[
+['a1','Dirt around doors and walls','C',['jet']],['a2','Weeds in joints','C',['weedQ']],['a3','Moss or algae on paths','S',['jet','chem']],
+['a4','Slippery steps (priority)','S',['chem']],['a5','Loose or uneven paving','X',[],'Path repair'],['a6','Blocked drainage channels','X',[],'Drainage channel clearance']]],
+['General garden',[
+['g1','Leaves on lawns and paths','C',['maint']],['g2','Weeds through gravel','C',['weedQ']],['g3','Untidy corners and debris','C',['clearL']],
+['g4','Overgrown side passages','P',['clearM']],['g5','Dirty garden furniture','X',[],'Garden furniture clean']]],
+['Hidden extras',[
+['x1','Moss returning on shaded paths','S',['chem']],['x2','Weeds returning through paving','P',['sand']],['x3','Dirty fascias and soffits','X',[],'Fascia & soffit clean'],
+['x4','Overflowing gutters','X',[],'Gutter clearance'],['x5','Dirty conservatory roof','X',[],'Conservatory roof clean']]]
+];
+const ITEMS={};SECS.forEach(s=>s[1].forEach(i=>ITEMS[i[0]]=i));
+
+const mowPrice=(a,m)=>{if(a<=0)return[0,0];let lo,hi;if(a<100){lo=20;hi=30}else if(a<250){lo=30;hi=50}else if(a<500){lo=50;hi=90}else if(a<1000){lo=90;hi=150}else if(a<1500){lo=150;hi=250}else{lo=250+(a-1500)*.12;hi=350+(a-1500)*.18}return[Math.round(lo*m),Math.round(hi*m)]};
+const scaled=(min,rate,a)=>Math.max(min,rate*Math.min(a,400)+rate*.6*Math.max(0,a-400));
+const TR={aer:['Lawn aeration',40,.35],scar:['Scarification',55,.55],seed:['Overseeding',40,.30],dress:['Organic top dressing',80,.90]};
+const mossBase=(t,a)=>{const m=scaled(35,.25,a),d=scaled(45,.30,a);return t==='moss'?m:t==='disease'?d:(m+d)*.85};
+const tr=v=>[Math.round(v*.8),Math.round(v*1.3)],mid=v=>{const r=tr(v);return(r[0]+r[1])/2};
+const trMid=(min,rate,a)=>{const b=scaled(min,rate,a);return(Math.round(b*.85)+Math.round(b*1.25))/2};
+const CAT={mow:c=>{const p=mowPrice(c.lawn,1);return(p[0]+p[1])/2},maint:()=>FLAT,weedL:()=>mid(30),weedD:()=>mid(60),weedX:()=>mid(90),waste:()=>20,
+jet:c=>c.surf*JET,hedge:()=>mid(57),prune:()=>FLAT,chem:c=>c.surf*CHEM,sand:c=>c.surf*SAND,seal:c=>c.surf*c.seal,
+aer:c=>trMid(40,.35,c.lawn),scar:c=>trMid(55,.55,c.lawn),seed:c=>trMid(40,.30,c.lawn),dress:c=>trMid(80,.90,c.lawn),
+moss:c=>{const b=mossBase('both',c.lawn);return(Math.round(b*.85)+Math.round(b*1.25))/2}};
+const TIERS={C:['Classic','Essential Care',[['mow',4],['maint',4],['weedL',4],['waste',4],['jet',2]]],
+S:['Signature','Enhanced Care',[['mow',4],['maint',4],['weedD',4],['waste',4],['jet',2],['hedge',2],['prune',2],['chem',2]]],
+P:['Platinum','Restore & Protect',[['mow',4],['maint',4],['weedX',4],['waste',4],['jet',2],['jet',1],['hedge',2],['prune',2],['chem',2],['sand',1],['seal',1],['aer',1],['scar',1],['seed',1],['dress',1],['moss',1]]]};
+
+let size='m',sel=new Set(),exP={};
+try{exP=JSON.parse(localStorage.getItem('renova-extra-prices')||'{}')||{}}catch(e){exP={}}
+
+$('sizes').innerHTML=SIZES.map(s=>`<button type="button" data-k="${s[0]}" aria-pressed="${s[0]===size}">${s[1]}<small>${s[2]}</small></button>`).join('');
+const TAGTXT={C:'C',S:'S',P:'P',X:'+£',R:'Refer'};
+const svcName={mow:'mowing + edging',maint:'general tidy',weedQ:'light weeding',weedM:'hand weeding',weedX:'extensive weed clear',prune:'light pruning',hedge:'hedge trim',hedgeT:'tall hedge trim',
+jet:'jet wash',chem:'treatment',sand:'re-sanding',seal:'sealing',aer:'aeration',scar:'scarification',seed:'overseeding',dress:'top dressing',moss:'moss control',disease:'disease treatment',clearL:'light clearance',clearM:'clearance'};
+$('secs').innerHTML=SECS.map((s,si)=>`<details class="sec"${si<2?' open':''}><summary>${s[0]}<span class="n" id="n${si}"></span></summary><div class="items">${
+ s[1].map(i=>`<button type="button" class="it" data-id="${i[0]}" aria-pressed="false"><span class="bx"></span><span class="tx">${i[1]}<span class="sv">${i[2]==='X'?i[4]:i[2]==='R'?'Recommend a specialist':i[3].map(k=>svcName[k]).join(', ')}</span></span><span class="pill p${i[2]}">${TAGTXT[i[2]]}</span></button>`).join('')}</div></details>`).join('');
+
+function calc(){
+ const lawnEx=num('lawnEx'),lawn=lawnEx||SIZES.find(s=>s[0]===size)[3],surf=num('surf'),seal=num('seal'),cond=parseFloat($('cond').value),wet=$('wet').checked,vip=$('vip').checked;
+ const items=[...sel].map(id=>ITEMS[id]),svc=new Set();items.forEach(i=>i[3].forEach(k=>svc.add(k)));
+ let tier=0;items.forEach(i=>{if(RANK[i[2]]>tier)tier=RANK[i[2]]});
+ const g=[],s=[],e=[];let gl=0,gh=0,st=0,el=0,eh=0;
+ const G=(l,lo,hi)=>{g.push([l,lo,hi]);gl+=lo;gh+=hi};
+ if(svc.has('mow')){const m=mowPrice(lawn,cond*(wet?1.2:1));G('Mowing + edge strimming',m[0],m[1])}
+ if(svc.has('maint'))G('General tidy',FLAT,FLAT);
+ const wk=svc.has('weedX')?['Extensive weed clearance',90]:svc.has('weedM')?['Hand weeding',60]:svc.has('weedQ')?['Light weeding',30]:null;if(wk){const r=tr(wk[1]);G(wk[0],r[0],r[1])}
+ const ck=svc.has('clearM')?['Garden clearance',220]:svc.has('clearL')?['Light clearance',100]:null;if(ck){const r=tr(ck[1]);G(ck[0],r[0],r[1])}
+ if(svc.has('hedgeT')||svc.has('hedge')){const r=tr(svc.has('hedgeT')?150:57);G(svc.has('hedgeT')?'Hedge trim, tall/complex':'Hedge trimming',r[0],r[1])}
+ if(svc.has('prune'))G('Light pruning',FLAT,FLAT);
+ const tc=Object.keys(TR).filter(k=>svc.has(k)).length,bd=tc>=3?.9:1;
+ Object.keys(TR).forEach(k=>{if(svc.has(k)){const t=TR[k],b=scaled(t[1],t[2],lawn);G(t[0]+(bd<1?' (bundle −10%)':''),Math.round(b*.85*bd),Math.round(b*1.25*bd))}});
+ if(svc.has('moss')||svc.has('disease')){const t=svc.has('moss')&&svc.has('disease')?'both':svc.has('moss')?'moss':'disease',b=mossBase(t,lawn);G('Moss, algae & disease control',Math.round(b*.85),Math.round(b*1.25))}
+ if(vip&&gh>0)G('Premium client (+30%)',Math.round(gl*.3),Math.round(gh*.3));
+ const S=(l,r)=>{const t=surf*r;s.push([l,t,t]);st+=t};
+ if(svc.has('jet'))S('Jet washing',JET);if(svc.has('chem'))S('Surface treatment',CHEM);if(svc.has('sand'))S('Re-sanding',SAND);if(svc.has('seal'))S('Sealing',seal);
+ const bags=Math.floor(num('bags'));if(bags>0){const b=20+Math.max(0,bags-5)*4;e.push(['Green waste ('+bags+' bags)',Math.round(b*.85),Math.round(b*1.15)]);el+=Math.round(b*.85);eh+=Math.round(b*1.15)}
+ const th=num('trav')*2;if(th>0){const t=Math.round(th*20);e.push(['Travel',t,t]);el+=t;eh+=t}
+ const ex=items.filter(i=>i[2]==='X').map(i=>i[4]).filter((v,i,a)=>a.indexOf(v)===i);
+ const exT=ex.reduce((a,n)=>a+(parseFloat(exP[n])||0),0);
+ const lo=gl+st+el+exT,hi=gh+st+eh+exT,one=(lo+hi)/2;
+ const disc=Math.min(100,num('disc')),ctx={lawn,surf,seal};
+ const pk={};Object.keys(TIERS).forEach(k=>{const list=TIERS[k][2].reduce((a,r)=>a+r[1]*Math.round(CAT[r[0]](ctx)*100)/100,0);pk[k]=list*(1-disc/100)});
+ return{items,tier,g,s,e,ex,exT,lo,hi,one,pk,refer:items.filter(i=>i[2]==='R').map(i=>i[1]),any:g.length+s.length+e.length+ex.length>0};
+}
+const TK=['','C','S','P'];
+function render(){
+ const r=calc(),rec=TK[r.tier];
+ SECS.forEach((s,si)=>{const n=s[1].filter(i=>sel.has(i[0])).length;$('n'+si).textContent=n?n+' ticked':''});
+ const h=$('hero');
+ if(!r.items.length){h.innerHTML='<h2>Recommended</h2><div class="big">£0</div><div class="sub">Tap what you see on the walk-around to build the quote.</div>';}
+ else if(rec){const t=TIERS[rec];h.innerHTML=`<h2>Recommended package</h2><div class="pk">${t[0]} · ${t[1]}</div><div class="big">${money(r.pk[rec]/12)}<span style="font-size:18px;color:#fff;font-weight:500"> /month</span></div><div class="sub">${money(r.pk[rec])} a year · 4 seasonal visits${r.exT?` · plus ${money(r.exT)} one-off extras`:''}</div>`;}
+ else h.innerHTML=`<h2>One-off job</h2><div class="big">${money(r.one)}</div><div class="sub">Only extras ticked, nothing a package covers.</div>`;
+ const opt=(cls,nm,sub,pr,ps)=>`<div class="opt${cls}"><div class="nm">${nm}<small>${sub}</small></div><div class="pr">${pr}<small>${ps}</small></div></div>`;
+ let o=r.any?opt('','One-off job','Today\'s work only',money(r.one),r.lo!==r.hi?money(r.lo)+' – '+money(r.hi):'single visit'):'';
+ Object.keys(TIERS).forEach(k=>{const t=TIERS[k];o+=opt(k===rec?' rec':'',t[0],t[1],money(r.pk[k]/12)+'/mo',money(r.pk[k])+'/yr'+(r.exT?' + extras':''))});
+ $('opts').innerHTML=o;
+ $('exCard').hidden=!r.ex.length;
+ const act=document.activeElement&&document.activeElement.dataset?document.activeElement.dataset.ex:null;
+ if(!act)$('exList').innerHTML=r.ex.map(n=>`<div class="ex"><span>${esc(n)}</span><span class="f">£<input type="text" inputmode="decimal" data-ex="${esc(n)}" value="${esc(exP[n]||'')}" aria-label="${esc(n)} price"></span></div>`).join('');
+ const rows=(a,t)=>a.length?`<tr><td colspan="2"><b>${t}</b></td></tr>`+a.map(x=>`<tr><td>${esc(x[0])}</td><td>${x[1]===x[2]?money(x[1]):money(x[1])+' – '+money(x[2])}</td></tr>`).join(''):'';
+ $('brk').innerHTML=r.any?'<table>'+rows(r.g,'Lawn & garden')+rows(r.s,'Surfaces ('+num('surf')+' m²)')+rows(r.e,'Waste & travel')+rows(r.ex.map(n=>[n,parseFloat(exP[n])||0,parseFloat(exP[n])||0]),'Extras')+'</table>':'<p class="muted">Nothing ticked yet.</p>';
+ $('refCard').hidden=!r.refer.length;$('refList').innerHTML=r.refer.map(x=>`<li>${esc(x)}: recommend a specialist assessment</li>`).join('');
+ $('bar').innerHTML=rec?`<span>${TIERS[rec][0]}</span><b>${money(r.pk[rec]/12)}/mo</b><a href="#quote">See quote</a>`:`<span>One-off</span><b>${money(r.one)}</b><a href="#quote">See quote</a>`;
+ save();return r;
+}
+function save(){try{localStorage.setItem('renova-walk',JSON.stringify({size,sel:[...sel],f:['cname','caddr','lawnEx','surf','cond','bags','trav','seal','disc'].map(id=>$(id).value),wet:$('wet').checked,vip:$('vip').checked}))}catch(e){}}
+function load(){try{const d=JSON.parse(localStorage.getItem('renova-walk')||'null');if(!d)return;size=d.size||'m';sel=new Set(d.sel||[]);['cname','caddr','lawnEx','surf','cond','bags','trav','seal','disc'].forEach((id,i)=>{if(d.f&&d.f[i]!=null)$(id).value=d.f[i]});$('wet').checked=!!d.wet;$('vip').checked=!!d.vip}catch(e){}}
+function paint(){document.querySelectorAll('.it').forEach(b=>b.setAttribute('aria-pressed',sel.has(b.dataset.id)));document.querySelectorAll('#sizes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===size))}
+function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');setTimeout(()=>el.classList.remove('on'),1800)}
+
+$('secs').addEventListener('click',ev=>{const b=ev.target.closest('.it');if(!b)return;const id=b.dataset.id;sel.has(id)?sel.delete(id):sel.add(id);paint();render()});
+$('sizes').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;size=b.dataset.k;paint();render()});
+document.addEventListener('input',ev=>{const n=ev.target.dataset&&ev.target.dataset.ex;if(n){exP[n]=ev.target.value;try{localStorage.setItem('renova-extra-prices',JSON.stringify(exP))}catch(e){}}render()});
+document.addEventListener('change',()=>render());
+$('reset').addEventListener('click',()=>{sel=new Set();size='m';['cname','caddr','lawnEx','bags','trav'].forEach(id=>$(id).value='');$('surf').value='40';$('cond').value='1';$('seal').value='4.50';$('disc').value='10';$('wet').checked=false;$('vip').checked=false;paint();render();toast('Cleared for a new walk-around')});
+function copyText(t){
+ if(navigator.clipboard&&window.isSecureContext)return navigator.clipboard.writeText(t);
+ return new Promise((res,rej)=>{const ta=document.createElement('textarea');ta.value=t;ta.setAttribute('readonly','');ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();ta.setSelectionRange(0,t.length);let ok=false;try{ok=document.execCommand('copy')}catch(e){}ta.remove();ok?res():rej()});
+}
+$('copy').addEventListener('click',async()=>{const r=calc(),rec=TK[r.tier],L=[];
+ L.push('Renova Exteriors – your quote');const c=$('cname').value.trim(),a=$('caddr').value.trim();if(c)L.push('For: '+c);if(a)L.push('Property: '+a);L.push('');
+ L.push('What we found on the walk-around:');r.items.forEach(i=>L.push('• '+i[1]));L.push('');
+ if(r.any)L.push('One-off job: '+money(r.one));
+ Object.keys(TIERS).forEach(k=>L.push(TIERS[k][0]+' ('+TIERS[k][1]+')'+(k===rec?' – recommended':'')+': '+money(r.pk[k])+' a year, or '+money(r.pk[k]/12)+' a month'));
+ if(r.ex.length)L.push('','Extras (one-off): '+r.ex.map(n=>n+' '+money(parseFloat(exP[n])||0)).join(', '));
+ if(r.refer.length)L.push('','We recommend a specialist look at: '+r.refer.join(', '));
+ L.push('','All packages are 12 months with 4 seasonal visits.');
+ try{await copyText(L.join('\n'));toast('Quote copied, paste it into an email or text')}catch(e){toast('Copy was blocked on this device')}});
+load();paint();render();
+}
+</script>
+</body>
+</html>
