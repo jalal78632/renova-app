@@ -202,18 +202,50 @@ var DEF_SETTINGS={bizName:'Renova Exteriors',tagline:'Exterior detailing',phone:
  thanks:'We appreciate your business and hope you are pleased with the finished result.',
  facebook:'',instagram:'',invPrefix:'REN-',nextInv:5,deviceName:''};
 var DB;
-function blank(){return {v:1,customers:[],bookings:[],invoices:[],quotes:[],callbacks:[],settings:JSON.parse(JSON.stringify(DEF_SETTINGS)),settingsAt:'',meta:{device:uid(),lastBackup:0,lastSyncIn:0,created:Date.now()}}}
+function blank(){return {v:1,activity:[],customers:[],bookings:[],invoices:[],quotes:[],callbacks:[],settings:JSON.parse(JSON.stringify(DEF_SETTINGS)),settingsAt:'',meta:{device:uid(),lastBackup:0,lastSyncIn:0,created:Date.now()}}}
 function load(){try{DB=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){DB=null}
  if(!DB){DB=blank();seed()}
- ['customers','bookings','invoices','quotes','callbacks'].forEach(function(k){if(!Array.isArray(DB[k]))DB[k]=[]});
+ ['customers','bookings','invoices','quotes','callbacks','activity'].forEach(function(k){if(!Array.isArray(DB[k]))DB[k]=[]});
  DB.settings=Object.assign({},DEF_SETTINGS,DB.settings||{});DB.meta=DB.meta||{device:uid(),lastBackup:0};if(!DB.meta.created)DB.meta.created=Date.now();}
 var saveFailed=false;
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(DB));saveFailed=false}catch(e){if(!saveFailed)toast('Could not save. Your phone may be out of space.');saveFailed=true}}
 function seed(){}
 function all(k){return DB[k].filter(function(r){return !r.deleted})}
 function get(k,id){for(var i=0;i<DB[k].length;i++)if(DB[k][i].id===id&&!DB[k][i].deleted)return DB[k][i];return null}
-function put(k,rec){rec.updatedAt=nowISO();if(!rec.id){rec.id=uid();DB[k].push(rec)}else{var f=false;for(var i=0;i<DB[k].length;i++)if(DB[k][i].id===rec.id){DB[k][i]=rec;f=true}if(!f)DB[k].push(rec)}persist();pushRec(k,rec);return rec}
-function del(k,id){var r=DB[k].filter(function(x){return x.id===id})[0];if(r){Object.keys(r).forEach(function(key){if(key!=='id')delete r[key]});r.deleted=true;r.updatedAt=nowISO();persist();pushRec(k,r)}}
+function put(k,rec,opt){var prev=null;if(rec.id){for(var j=0;j<DB[k].length;j++)if(DB[k][j].id===rec.id){prev=JSON.parse(JSON.stringify(DB[k][j]));break}}
+ rec.updatedAt=nowISO();if(!rec.id){rec.id=uid();DB[k].push(rec)}else{var f=false;for(var i=0;i<DB[k].length;i++)if(DB[k][i].id===rec.id){DB[k][i]=rec;f=true}if(!f)DB[k].push(rec)}
+ if(k!=='activity'&&!(opt&&opt.silent))logChange(k,rec,prev&&!prev.deleted?prev:null,prev&&prev.deleted?'restored':null);
+ persist();pushRec(k,rec);return rec}
+function del(k,id){var r=DB[k].filter(function(x){return x.id===id})[0];if(r&&!r.deleted){var snap=JSON.parse(JSON.stringify(r));Object.keys(r).forEach(function(key){if(key!=='id')delete r[key]});r.deleted=true;r.updatedAt=nowISO();if(k!=='activity')logChange(k,snap,null,'deleted');persist();pushRec(k,r)}}
+
+/* ---------------- change log ---------------- */
+var KIND={customers:'customer',bookings:'booking',invoices:'invoice',quotes:'quote',callbacks:'callback request'};
+var FIELD={name:'name',phone:'phone',email:'email',address:'address',area:'area',postcode:'postcode',status:'status',pkg:'package',lawn:'lawn size',drive:'drive size',travel:'travel time',visits:'visits',notes:'notes',
+ customerId:'customer',date:'date',time:'time',type:'job type',duration:'hours',number:'number',billTo:'bill-to name',items:'items',discount:'discount',discLabel:'discount label',note:'note'};
+function me(){var n=(DB.settings.deviceName||'').trim();if(n)return n;var u=CLOUD.user&&CLOUD.user.email;if(u){u=u.split('@')[0].replace(/[._\d-]+/g,' ').trim();return u?u.charAt(0).toUpperCase()+u.slice(1):'Someone'}return 'This device'}
+function describe(k,r){var c=r.customerId?cname(r.customerId):'';
+ if(k==='customers')return r.name||'a customer';
+ if(k==='bookings')return (c||r.name||'No customer')+', '+niceDate(r.date)+(r.time?' '+r.time:'');
+ if(k==='invoices')return (r.number||'invoice')+' ('+(c||r.billTo||'')+(r.items?', '+money(invTotal(r)):'')+')';
+ if(k==='quotes')return (r.title||'Quote')+(c?' for '+c:'');
+ if(k==='callbacks')return r.name||r.phone||'callback';return ''}
+function diffText(k,a,b){
+ if(k==='invoices'&&a.status!==b.status)return 'marked '+(b.number||'invoice')+' as '+(b.status||'').toLowerCase();
+ if(k==='bookings'&&!a.done&&b.done)return 'marked a booking as done';
+ if(k==='bookings'&&(a.date!==b.date||a.time!==b.time))return 'moved a booking from '+niceDate(a.date)+(a.time?' '+a.time:'')+' to '+niceDate(b.date)+(b.time?' '+b.time:'');
+ if(k==='callbacks'&&a.status!==b.status&&b.status==='Done')return 'ticked off a callback request';
+ var ch=Object.keys(FIELD).filter(function(f){return JSON.stringify(a[f]==null?'':a[f])!==JSON.stringify(b[f]==null?'':b[f])});
+ if(!ch.length)return '';
+ return 'changed the '+ch.slice(0,4).map(function(f){return FIELD[f]}).join(', ')+(ch.length>4?' and more':'')+' on '+KIND[k]}
+var logMute=false;
+function logChange(k,rec,prev,special){if(logMute)return;var action,text;
+ if(special==='deleted'){action='deleted';text='deleted '+KIND[k]}
+ else if(special==='restored'){action='restored';text='restored '+KIND[k]}
+ else if(!prev){action='added';text='added '+KIND[k]}
+ else{text=diffText(k,prev,rec);if(!text)return;action='changed'}
+ addLog({action:action,kind:k,recId:rec.id,text:text,label:describe(k,rec),snap:action==='deleted'?rec:null})}
+function addLog(e){e.by=me();e.at=nowISO();e.device=DB.meta.device;put('activity',e)}
+
 function cname(id){var c=get('customers',id);return c?c.name:''}
 
 /* ---------------- ui helpers ---------------- */
@@ -233,11 +265,11 @@ function confirmBox(msg,yes,cb){modal('Are you sure?','<p style="margin:10px 0 1
 function fval(m,name){var el=m.querySelector('[name="'+name+'"]');return el?el.value.trim():''}
 
 /* ---------------- menu ---------------- */
-var MENU=[['#home','Home','home'],['#calendar','Calendar & bookings','cal'],['#customers','Customers','people'],['#calc','Pricing calculator','calc'],['#invoices','Invoices','doc'],['#forms','Forms','forms'],['#callbacks','Callback requests','phone'],['#sync','Sync & backup','sync'],['#settings','Settings','gear']];
+var MENU=[['#home','Home','home'],['#calendar','Calendar & bookings','cal'],['#customers','Customers','people'],['#calc','Pricing calculator','calc'],['#invoices','Invoices','doc'],['#forms','Forms','forms'],['#callbacks','Callback requests','phone'],['#activity','Recent changes','sync'],['#sync','Sync & backup','sync'],['#settings','Settings','gear']];
 function openMenu(){
  var cur=(location.hash||'#home').split('/')[0],cb=all('callbacks').filter(function(c){return c.status!=='Done'}).length;
  $('#layer').innerHTML='<div class="scrim" data-act="close"></div><aside class="drawer" aria-label="Menu"><div class="dh"><div style="line-height:1"><b style="font:700 21px var(--serif);letter-spacing:.08em;color:#F7F3EA">RENOVA</b><br><small style="font-size:9px;letter-spacing:.4em;color:var(--gold2)">EXTERIORS</small></div><button class="ib" data-act="close" aria-label="Close menu">'+ic('close',20)+'</button></div><nav>'+
- MENU.map(function(m){return '<a class="mi'+(cur===m[0]?' on':'')+'" href="'+m[0]+'">'+ic(m[2],22,cur===m[0]?'var(--g)':'#1B4D2E',1.7)+'<span>'+m[1]+'</span>'+(m[0]==='#callbacks'&&cb?'<span class="badge">'+cb+'</span>':'')+'</a>'}).join('')+'</nav></aside>';}
+ MENU.map(function(m){return '<a class="mi'+(cur===m[0]?' on':'')+'" href="'+m[0]+'">'+ic(m[2],22,cur===m[0]?'var(--g)':'#1B4D2E',1.7)+'<span>'+m[1]+'</span>'+(m[0]==='#callbacks'&&cb?'<span class="badge">'+cb+'</span>':'')+(m[0]==='#activity'&&unseen().length?'<span class="badge" style="background:var(--gold);color:var(--g2)">'+unseen().length+'</span>':'')+'</a>'}).join('')+'</nav></aside>';}
 function tabs(cur){var T=[['#home','Home','home'],['#calendar','Bookings','cal'],['#customers','Customers','people'],['#calc','Calculator','calc'],['#invoices','Invoices','doc']];
  $('#tabbar').innerHTML=T.map(function(t){return '<a href="'+t[0]+'"'+(cur===t[0]?' class="on" aria-current="page"':'')+'>'+ic(t[2])+t[1]+'</a>'}).join('');}
 
@@ -282,10 +314,11 @@ function bookingForm(b,preset){b=b||{};var isNew=!b.id;preset=preset||{};
    if(!isNew)rec.done=m.querySelector('[name=done]').checked;
    if(isNew){var rep=fval(m,'repeat'),cnt=Math.max(1,Math.min(60,Math.floor(num(fval(m,'count'))||1)));
     if(rep==='0')cnt=1;var series=cnt>1?uid():'';
-    for(var i=0;i<cnt;i++){var d=parseYmd(rec.date);
+    logMute=cnt>1;for(var i=0;i<cnt;i++){var d=parseYmd(rec.date);
      if(rep==='7'||rep==='14')d.setDate(d.getDate()+i*(+rep));
      else if(rep==='m1'||rep==='m3'){var step=rep==='m1'?1:3,day=d.getDate();d=new Date(d.getFullYear(),d.getMonth()+i*step,1);d.setDate(Math.min(day,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()))}
      put('bookings',Object.assign({},rec,{id:'',date:ymd(d),series:series}))}
+    logMute=false;if(cnt>1)addLog({action:'added',kind:'bookings',text:'added '+cnt+' repeating bookings',label:(cname(rec.customerId)||rec.name)+', from '+niceDate(rec.date)});
     toast(cnt>1?cnt+' bookings added':'Booking added')}
    else{put('bookings',rec);toast('Booking saved')}
    calState.sel=rec.date;var d0=parseYmd(rec.date);calState.y=d0.getFullYear();calState.m=d0.getMonth();closeLayer();route()};
@@ -306,9 +339,9 @@ V.home=function(){
  var unpaid=all('invoices').filter(function(i){return i.status!=='Paid'}),owed=unpaid.reduce(function(a,i){return a+invTotal(i)},0);
  var cbs=all('callbacks').filter(function(c){return c.status!=='Done'}).length;
  function render(){
-  $('#view').innerHTML='<h1 style="margin:2px 0 0;font:700 26px var(--serif);color:var(--g)">'+greet+', Jay</h1>'+
+  $('#view').innerHTML='<h1 style="margin:2px 0 0;font:700 26px var(--serif);color:var(--g)">'+greet+', '+esc(me()==='This device'?'Jay':me())+'</h1>'+
   (due?'<div class="banner">'+ic('sync',22,'#8A6A22')+'<div class="grow"><b style="font-size:14px">Time to sync</b><div class="muted">It\'s been over 12 hours. Back up and send to Al.</div></div><a class="btn sm" href="#sync">Sync</a></div>':'')+
-  calHTML()+dayList()+
+  changesBox()+calHTML()+dayList()+
   ((owed>0||cbs)?'<div class="g2">'+(owed>0?'<a class="stat" href="#invoices" style="text-decoration:none"><div class="k">Waiting to be paid</div><div class="v" style="color:var(--goldt)">'+money(owed)+'</div></a>':'<div></div>')+(cbs?'<a class="stat" href="#callbacks" style="text-decoration:none"><div class="k">Callback requests</div><div class="v">'+cbs+' to ring</div></a>':'<div></div>')+'</div>':'')+
   '<section style="display:flex;flex-direction:column;gap:8px"><h2 class="h2">Social media</h2><div class="list">'+
   social('Facebook',s.facebook,'#1877F2','f')+social('Instagram',s.instagram,'#2B2B2B','ig')+'</div></section>';
@@ -406,7 +439,7 @@ V.customer=function(id){var c=get('customers',id);if(!c){go('#customers');return
  $('#cInv').onclick=function(){go('#invoice/new/'+c.id)};
  $$('[data-q]').forEach(function(b){b.onclick=function(){showQuote(get('quotes',b.dataset.q))}});
  bindBk();bindInv();
- $('#cDel').onclick=function(){confirmBox('Delete '+c.name+'? Their bookings, quotes and invoices stay, but won\'t be linked to a name.','Delete customer',function(){del('customers',c.id);go('#customers')})};};
+ $('#cDel').onclick=function(){confirmBox('Delete '+c.name+'? Their upcoming bookings are removed too. Past invoices and quotes stay. You can restore them from Recent changes.','Delete customer',function(){var t=ymd(new Date());logMute=true;all('bookings').forEach(function(b){if(b.customerId===c.id&&b.date>=t&&!b.done)del('bookings',b.id)});logMute=false;del('customers',c.id);go('#customers')})};};
 
 function showQuote(q){if(!q)return;
  modal(q.title||'Quote','<p class="muted" style="margin:4px 0 10px">'+esc(q.kind||'')+' · '+ukDate(q.date)+'</p><div class="qbox">'+(q.html||esc(q.text||''))+'</div><div class="form"><button class="btn full" id="qInv">Make an invoice from this</button><button class="btn red full" id="qDel">Delete quote</button></div>',function(m){
@@ -569,7 +602,7 @@ V.callbacks=function(){topbar('Callback requests',{right:'<button class="ib soli
 
 
 /* ---------------- live sync (Firebase) ---------------- */
-var CLOUD={on:false,user:null,db:null,status:'off',err:'',last:0},unsubs=[],srT,COLS=['customers','bookings','invoices','quotes','callbacks'];
+var CLOUD={on:false,user:null,db:null,status:'off',err:'',last:0},unsubs=[],srT,COLS=['customers','bookings','invoices','quotes','callbacks','activity'];
 var FBU='https://www.gstatic.com/firebasejs/10.12.2/';
 function cloudCfg(){var c=window.RENOVA_FIREBASE;return c&&c.apiKey?c:null}
 function loadScript(src){return new Promise(function(res,rej){var el=document.createElement('script');el.src=src;el.onload=res;el.onerror=rej;document.head.appendChild(el)})}
@@ -617,8 +650,27 @@ function bindCloudCard(){var i=$('#lsIn');if(i)i.onclick=function(){var e=$('#ls
   firebase.auth().signInWithEmailAndPassword(e,pw).then(function(){toast('Signed in. Syncing now.')}).catch(function(err){var c=err&&err.code||'';toast(/password|credential|user-not-found|invalid/.test(c)?'Email or password is wrong.':/network/.test(c)?'No signal. Try again when you\'re online.':'Couldn\'t sign in.');i.disabled=false})};
  var o=$('#lsOut');if(o)o.onclick=function(){confirmBox('Sign out of live sync on this device? Your data stays on the device.','Sign out',function(){firebase.auth().signOut()})}}
 
+
+function unseen(){var seen=DB.meta.seenLog||'',mine=me(),dev=DB.meta.device;return all('activity').filter(function(a){return a.at>seen&&a.device!==dev&&a.by!==mine})}
+function changesBox(){var u=unseen();if(!u.length)return '';var who={};u.forEach(function(a){who[a.by]=1});
+ return '<a class="banner" href="#activity" style="text-decoration:none;color:inherit">'+ic('sync',22,'#8A6A22')+'<div class="grow"><b style="font-size:14px">'+u.length+' change'+(u.length>1?'s':'')+' by '+esc(Object.keys(who).join(' and '))+'</b><div class="muted">Since you last looked. Tap to see what changed.</div></div>'+ic('chev',18,'#8A6A22',2)+'</a>'}
+var actFilter='All';
+V.activity=function(){topbar('Recent changes');
+ var l=all('activity').sort(function(a,b){return b.at.localeCompare(a.at)}),seen=DB.meta.seenLog||'',people=['All'];
+ l.forEach(function(a){if(people.indexOf(a.by)<0)people.push(a.by)});
+ function draw(){var f=l.filter(function(a){return actFilter==='All'||a.by===actFilter}).slice(0,300),last='',h='';
+  f.forEach(function(a){var d=a.at.slice(0,10),loc=new Date(a.at),day=ymd(loc);if(day!==last){h+=(last?'</div>':'')+'<h2 class="h2" style="margin-top:6px">'+(day===ymd(new Date())?'Today':niceDate(day,true))+'</h2><div class="list">';last=day}
+   var isNew=a.at>seen&&a.device!==DB.meta.device,col={added:'p-green',changed:'p-gold',deleted:'p-red',restored:'p-green'}[a.action]||'p-grey';
+   var canRestore=a.action==='deleted'&&a.snap&&!get(a.kind,a.recId);
+   h+='<div class="li"><span class="grow"><span class="t" style="display:block">'+esc(a.by)+' '+esc(a.text)+'</span><span class="s" style="display:block">'+esc(a.label||'')+' · '+pad(loc.getHours())+':'+pad(loc.getMinutes())+'</span></span>'+(isNew?'<span class="pill '+col+'">New</span>':'')+(canRestore?'<button class="btn sm o" data-restore="'+a.id+'">Restore</button>':'')+'</div>'});
+  $('#alist').innerHTML=f.length?h+'</div>':'<div class="empty">No changes yet. Anything you or Al add, change or delete will show here.</div>';
+  $$('[data-restore]').forEach(function(b){b.onclick=function(){var a=get('activity',b.dataset.restore),r=JSON.parse(JSON.stringify(a.snap));delete r.deleted;put(a.kind,r);toast('Restored');route(true)}})}
+ $('#view').innerHTML='<p class="muted">Everything added, changed or deleted, by you and Al. Deleted things can be restored.</p><div class="chips" id="af">'+people.map(function(p){return '<button class="chip'+(actFilter===p?' on':'')+'" data-p="'+esc(p)+'">'+esc(p)+'</button>'}).join('')+'</div><div id="alist" style="display:flex;flex-direction:column;gap:8px"></div>';
+ $$('#af .chip').forEach(function(b){b.onclick=function(){actFilter=b.dataset.p;$$('#af .chip').forEach(function(x){x.classList.toggle('on',x===b)});draw()}});
+ draw();DB.meta.seenLog=nowISO();persist();};
+
 /* sync & backup */
-function payload(){return JSON.stringify({app:'renova',v:1,from:DB.settings.deviceName||DB.meta.device,at:nowISO(),data:{customers:DB.customers,bookings:DB.bookings,invoices:DB.invoices,quotes:DB.quotes,callbacks:DB.callbacks,settings:DB.settings,settingsAt:DB.settingsAt||''}})}
+function payload(){return JSON.stringify({app:'renova',v:1,from:DB.settings.deviceName||DB.meta.device,at:nowISO(),data:{activity:DB.activity,customers:DB.customers,bookings:DB.bookings,invoices:DB.invoices,quotes:DB.quotes,callbacks:DB.callbacks,settings:DB.settings,settingsAt:DB.settingsAt||''}})}
 function fileName(){var d=new Date();return 'renova-sync-'+ymd(d)+'-'+pad(d.getHours())+pad(d.getMinutes())+'.json'}
 function download(name,text){var b=new Blob([text],{type:'application/json'}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(u);a.remove()},1500)}
 function markBackup(){DB.meta.lastBackup=Date.now();persist()}
@@ -627,7 +679,7 @@ function shareSync(){var name=fileName(),text=payload();
   if(navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],title:'Renova sync',text:'Renova app sync file. Open it in the Renova app: Menu > Sync & backup > Load a sync file.'}).then(function(){markBackup();toast('Sent');route()}).catch(function(e){if(e&&e.name!=='AbortError'){download(name,text);markBackup();toast('Saved to Downloads instead')}});return}}catch(e){}
  download(name,text);markBackup();toast('Saved to your Downloads folder');route()}
 function merge(inc){var added=0,updated=0;
- ['customers','bookings','invoices','quotes','callbacks'].forEach(function(k){var map={};DB[k].forEach(function(r,i){map[r.id]=i});
+ ['customers','bookings','invoices','quotes','callbacks','activity'].forEach(function(k){var map={};DB[k].forEach(function(r,i){map[r.id]=i});
   (inc[k]||[]).forEach(function(r){if(!r||!r.id)return;if(map[r.id]==null){DB[k].push(r);if(!r.deleted)added++}else{var cur=DB[k][map[r.id]];if((r.updatedAt||'')>(cur.updatedAt||'')){DB[k][map[r.id]]=r;updated++}}})});
  if(inc.settings&&(inc.settingsAt||'')>(DB.settingsAt||'')){var keep=DB.settings.deviceName;DB.settings=Object.assign({},DB.settings,inc.settings,{deviceName:keep});DB.settingsAt=inc.settingsAt}
  DB.meta.lastSyncIn=Date.now();persist();pushAll();return [added,updated]}
@@ -645,14 +697,14 @@ V.settings=function(){topbar('Settings');var s=DB.settings;
  function fld(k,l,t){return '<label class="f">'+l+'<input class="in" name="'+k+'" value="'+esc(s[k])+'"'+(t?' type="'+t+'"':'')+'></label>'}
  $('#view').innerHTML='<section class="card form" style="margin:0"><h2 class="h2">Social media links</h2>'+fld('facebook','Facebook page link','url')+fld('instagram','Instagram profile link','url')+'</section>'+
  '<section class="card form" style="margin:0"><h2 class="h2">On your invoices</h2>'+fld('bizName','Business name')+fld('tagline','Line under the name')+fld('phone','Contact number','tel')+fld('email','Email','email')+'<div class="g2">'+fld('accName','Account name')+fld('sortCode','Sort code')+'</div>'+fld('accNo','Account number')+'<div class="g2">'+fld('invPrefix','Number starts with')+fld('nextInv','Next number')+'</div><label class="f">Payment terms<textarea class="in" name="terms">'+esc(s.terms)+'</textarea></label><label class="f">Thank-you line<textarea class="in" name="thanks">'+esc(s.thanks)+'</textarea></label></section>'+
- '<section class="card form" style="margin:0"><h2 class="h2">This phone</h2>'+fld('deviceName','Whose phone is this? (shows on sync files)')+'</section>'+
+ '<section class="card form" style="margin:0"><h2 class="h2">This phone</h2>'+fld('deviceName','Your name (shows in Recent changes)')+'</section>'+
  '<button class="btn full" id="stSave">Save settings</button><p class="muted" style="text-align:center">Calculator prices and member discounts are set inside the calculator itself.</p>';
  $('#stSave').onclick=function(){var m=$('#view');Object.keys(DEF_SETTINGS).forEach(function(k){var el=m.querySelector('[name="'+k+'"]');if(el)s[k]=el.value.trim()});DB.settingsAt=nowISO();persist();pushSettings();toast('Settings saved')};};
 
 /* ---------------- router ---------------- */
 function route(keep){closeLayer();window.onresize=null;$('#view').oninput=null;
  var h=(location.hash||'#home').slice(1).split('/'),name=h[0]||'home';if(!V[name])name='home';
- var tabMap={doc:'',customer:'#customers',invoice:'#invoices',calc:'#calc',calendar:'#calendar',customers:'#customers',invoices:'#invoices',home:'#home'};
+ var tabMap={activity:'',doc:'',customer:'#customers',invoice:'#invoices',calc:'#calc',calendar:'#calendar',customers:'#customers',invoices:'#invoices',home:'#home'};
  tabs(tabMap[name]||'');
  $('#view').innerHTML='';V[name](h[1],h[2]);if(!keep)window.scrollTo(0,0);}
 document.addEventListener('click',function(e){var t=e.target.closest('[data-act]');if(!t)return;var a=t.dataset.act;
@@ -662,6 +714,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&$('#layer')
 window.addEventListener('hashchange',function(){route()});
 
 load();persist();cloudInit();
+if(!(DB.settings.deviceName||'').trim())setTimeout(function(){modal('Who\'s using this app?','<p style="margin:8px 0 14px">Your name shows next to anything you change, so you and Al can see who did what.</p><div class="form"><div class="g2"><button class="btn" data-who="Jay">Jay</button><button class="btn" data-who="Al">Al</button></div><label class="f">Someone else<input class="in" id="whoO"></label><button class="btn o full" id="whoS">Save</button></div>',function(m){function set(n){if(!n)return;DB.settings.deviceName=n;persist();closeLayer();route(true)}$$('[data-who]',m).forEach(function(b){b.onclick=function(){set(b.dataset.who)}});$('#whoS',m).onclick=function(){set($('#whoO',m).value.trim())}})},600);
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});
 if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(function(){})}
 // 12-hour safety copy: if it's been 12+ hours, save a backup file to Downloads once when the app opens
