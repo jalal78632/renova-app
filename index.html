@@ -222,7 +222,7 @@ function del(k,id){var r=DB[k].filter(function(x){return x.id===id})[0];if(r&&!r
 var KIND={customers:'customer',bookings:'booking',invoices:'invoice',quotes:'quote',callbacks:'callback request'};
 var FIELD={name:'name',phone:'phone',email:'email',address:'address',area:'area',postcode:'postcode',status:'status',pkg:'package',lawn:'lawn size',drive:'drive size',travel:'travel time',visits:'visits',notes:'notes',
  customerId:'customer',date:'date',time:'time',type:'job type',duration:'hours',number:'number',billTo:'bill-to name',items:'items',discount:'discount',discLabel:'discount label',note:'note'};
-function me(){var n=(DB.settings.deviceName||'').trim();if(n)return n;var u=CLOUD.user&&CLOUD.user.email;if(u){u=u.split('@')[0].replace(/[._\d-]+/g,' ').trim();return u?u.charAt(0).toUpperCase()+u.slice(1):'Someone'}return 'This device'}
+function me(){var u=CLOUD.user;if(u){var n=DB.meta.names&&DB.meta.names[u.uid];if(n)return n;var e=(u.email||'').split('@')[0].replace(/[._\d-]+/g,' ').trim();return e?e.charAt(0).toUpperCase()+e.slice(1):'Someone'}return 'This device'}
 function describe(k,r){var c=r.customerId?cname(r.customerId):'';
  if(k==='customers')return r.name||'a customer';
  if(k==='bookings')return (c||r.name||'No customer')+', '+niceDate(r.date)+(r.time?' '+r.time:'');
@@ -616,7 +616,7 @@ function cloudInit(){var cfg=cloudCfg();if(!cfg){CLOUD.status='off';return}
 function teamRef(){return CLOUD.db.collection('teams').doc('renova')}
 function clean(o){return JSON.parse(JSON.stringify(o))}
 function applyRemote(k,r){if(!r||!r.id)return false;for(var i=0;i<DB[k].length;i++)if(DB[k][i].id===r.id){if((r.updatedAt||'')>(DB[k][i].updatedAt||'')){DB[k][i]=r;return true}return false}DB[k].push(r);return true}
-function cloudStart(){cloudStop();CLOUD.on=true;CLOUD.status='connecting';
+function cloudStart(){cloudStop();CLOUD.on=true;CLOUD.status='connecting';checkName();
  COLS.forEach(function(k){var first=true;
   unsubs.push(teamRef().collection(k).onSnapshot(function(snap){var changed=false;
    snap.docChanges().forEach(function(ch){if(ch.type!=='removed'&&applyRemote(k,ch.doc.data()))changed=true});
@@ -629,6 +629,20 @@ function cloudStart(){cloudStop();CLOUD.on=true;CLOUD.status='connecting';
   var x=d.exists?d.data():null;
   if(x&&(x.settingsAt||'')>(DB.settingsAt||'')){var keep=DB.settings.deviceName;DB.settings=Object.assign({},DB.settings,x.settings||{},{deviceName:keep});DB.settingsAt=x.settingsAt;persist();softRefresh()}
   else if(DB.settingsAt&&(!x||(DB.settingsAt>(x.settingsAt||''))))pushSettings()},function(){}));}
+
+/* name locked to each login: teams/renova/users/{uid} and names/{name} can only be created, never changed */
+function checkName(){var u=CLOUD.user;if(!u)return;DB.meta.names=DB.meta.names||{};
+ teamRef().collection('users').doc(u.uid).get().then(function(d){
+  if(d.exists){DB.meta.names[u.uid]=d.data().name;persist();softRefresh();return}
+  teamRef().collection('names').get().then(function(q){var taken={};q.forEach(function(x){taken[x.id]=1});askName(taken)}).catch(function(){askName({})})
+ }).catch(function(){})}
+function askName(taken){var opts=['Jay','Al'].filter(function(n){return !taken[n.toLowerCase()]});
+ modal('Who are you?','<p style="margin:8px 0 14px">Pick your name once. It\'s locked to this login ('+esc(CLOUD.user.email)+'), so nobody else can use it, and it shows next to everything you change.</p><div class="form">'+(opts.length?'<div class="g2">'+opts.map(function(n){return '<button class="btn" data-who="'+n+'">'+n+'</button>'}).join('')+'</div>':'')+'<label class="f">Someone else<input class="in" id="whoO"></label><button class="btn o full" id="whoS">Save</button></div>',function(m){
+  function set(n){n=(n||'').trim();if(!n)return;if(!/^[A-Za-z][A-Za-z0-9 ]{0,29}$/.test(n)){toast('Use letters and numbers only for the name.');return}var key=n.toLowerCase();
+   if(taken[key]){toast(n+' is already taken by another login.');return}
+   var b=CLOUD.db.batch(),u=CLOUD.user;b.set(teamRef().collection('names').doc(key),{uid:u.uid});b.set(teamRef().collection('users').doc(u.uid),{name:n,email:u.email||'',at:nowISO()});
+   b.commit().then(function(){DB.meta.names=DB.meta.names||{};DB.meta.names[u.uid]=n;persist();closeLayer();toast('Hi '+n+'. You\'re set up.');route(true)}).catch(function(e){toast(/permission/i.test(e&&e.message||'')?n+' is already taken, or the database rules need updating.':'Couldn\'t save. Check your signal.')})}
+  $$('[data-who]',m).forEach(function(b){b.onclick=function(){set(b.dataset.who)}});$('#whoS',m).onclick=function(){set($('#whoO',m).value)}})}
 function cloudStop(){unsubs.forEach(function(u){try{u()}catch(e){}});unsubs=[];CLOUD.on=false}
 function pushRec(k,r){if(!CLOUD.on||!CLOUD.user||!r||!r.id)return;teamRef().collection(k).doc(r.id).set(clean(r)).catch(function(e){CLOUD.status='error';CLOUD.err=e&&e.message||'';refreshSyncView()})}
 function pushSettings(){if(!CLOUD.on||!CLOUD.user)return;var x=Object.assign({},DB.settings);delete x.deviceName;teamRef().collection('meta').doc('settings').set({settings:clean(x),settingsAt:DB.settingsAt||nowISO()}).catch(function(){})}
@@ -697,7 +711,7 @@ V.settings=function(){topbar('Settings');var s=DB.settings;
  function fld(k,l,t){return '<label class="f">'+l+'<input class="in" name="'+k+'" value="'+esc(s[k])+'"'+(t?' type="'+t+'"':'')+'></label>'}
  $('#view').innerHTML='<section class="card form" style="margin:0"><h2 class="h2">Social media links</h2>'+fld('facebook','Facebook page link','url')+fld('instagram','Instagram profile link','url')+'</section>'+
  '<section class="card form" style="margin:0"><h2 class="h2">On your invoices</h2>'+fld('bizName','Business name')+fld('tagline','Line under the name')+fld('phone','Contact number','tel')+fld('email','Email','email')+'<div class="g2">'+fld('accName','Account name')+fld('sortCode','Sort code')+'</div>'+fld('accNo','Account number')+'<div class="g2">'+fld('invPrefix','Number starts with')+fld('nextInv','Next number')+'</div><label class="f">Payment terms<textarea class="in" name="terms">'+esc(s.terms)+'</textarea></label><label class="f">Thank-you line<textarea class="in" name="thanks">'+esc(s.thanks)+'</textarea></label></section>'+
- '<section class="card form" style="margin:0"><h2 class="h2">This phone</h2>'+fld('deviceName','Your name (shows in Recent changes)')+'</section>'+
+ '<section class="card"><h2 class="h2">Your name</h2><p style="margin:8px 0 0">'+(CLOUD.user?'Signed in as <b>'+esc(me())+'</b> ('+esc(CLOUD.user.email)+'). This name is locked to your login and shows next to everything you change.':'Sign in to live sync in Sync &amp; backup and your name will be set from your login.')+'</p></section>'+
  '<button class="btn full" id="stSave">Save settings</button><p class="muted" style="text-align:center">Calculator prices and member discounts are set inside the calculator itself.</p>';
  $('#stSave').onclick=function(){var m=$('#view');Object.keys(DEF_SETTINGS).forEach(function(k){var el=m.querySelector('[name="'+k+'"]');if(el)s[k]=el.value.trim()});DB.settingsAt=nowISO();persist();pushSettings();toast('Settings saved')};};
 
@@ -714,7 +728,6 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&$('#layer')
 window.addEventListener('hashchange',function(){route()});
 
 load();persist();cloudInit();
-if(!(DB.settings.deviceName||'').trim())setTimeout(function(){modal('Who\'s using this app?','<p style="margin:8px 0 14px">Your name shows next to anything you change, so you and Al can see who did what.</p><div class="form"><div class="g2"><button class="btn" data-who="Jay">Jay</button><button class="btn" data-who="Al">Al</button></div><label class="f">Someone else<input class="in" id="whoO"></label><button class="btn o full" id="whoS">Save</button></div>',function(m){function set(n){if(!n)return;DB.settings.deviceName=n;persist();closeLayer();route(true)}$$('[data-who]',m).forEach(function(b){b.onclick=function(){set(b.dataset.who)}});$('#whoS',m).onclick=function(){set($('#whoO',m).value.trim())}})},600);
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});
 if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(function(){})}
 // 12-hour safety copy: if it's been 12+ hours, save a backup file to Downloads once when the app opens
