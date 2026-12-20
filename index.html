@@ -160,6 +160,7 @@ textarea.in{min-height:84px;resize:vertical}
 </div>
 <div id="layer"></div>
 <div id="inv"></div>
+<script src="firebase-config.js"></script>
 <input type="file" id="importFile" accept=".json,application/json,.renova" hidden>
 <script>
 (function(){
@@ -211,8 +212,8 @@ function persist(){try{localStorage.setItem(KEY,JSON.stringify(DB));saveFailed=f
 function seed(){}
 function all(k){return DB[k].filter(function(r){return !r.deleted})}
 function get(k,id){for(var i=0;i<DB[k].length;i++)if(DB[k][i].id===id&&!DB[k][i].deleted)return DB[k][i];return null}
-function put(k,rec){rec.updatedAt=nowISO();if(!rec.id){rec.id=uid();DB[k].push(rec)}else{var f=false;for(var i=0;i<DB[k].length;i++)if(DB[k][i].id===rec.id){DB[k][i]=rec;f=true}if(!f)DB[k].push(rec)}persist();return rec}
-function del(k,id){var r=DB[k].filter(function(x){return x.id===id})[0];if(r){Object.keys(r).forEach(function(key){if(key!=='id')delete r[key]});r.deleted=true;r.updatedAt=nowISO();persist()}}
+function put(k,rec){rec.updatedAt=nowISO();if(!rec.id){rec.id=uid();DB[k].push(rec)}else{var f=false;for(var i=0;i<DB[k].length;i++)if(DB[k][i].id===rec.id){DB[k][i]=rec;f=true}if(!f)DB[k].push(rec)}persist();pushRec(k,rec);return rec}
+function del(k,id){var r=DB[k].filter(function(x){return x.id===id})[0];if(r){Object.keys(r).forEach(function(key){if(key!=='id')delete r[key]});r.deleted=true;r.updatedAt=nowISO();persist();pushRec(k,r)}}
 function cname(id){var c=get('customers',id);return c?c.name:''}
 
 /* ---------------- ui helpers ---------------- */
@@ -301,7 +302,7 @@ var V={};
 V.home=function(){
  topbar('',{right:'<a class="ib solid" href="#calc" aria-label="New quote">'+ic('plus',22,'#123620',2.2)+'</a>'});
  var hr=new Date().getHours(),greet=hr<12?'Morning':hr<18?'Afternoon':'Evening';
- var s=DB.settings,due=Date.now()-Math.max(DB.meta.lastBackup||0,DB.meta.created||0)>12*3600e3;
+ var s=DB.settings,due=!CLOUD.on&&Date.now()-Math.max(DB.meta.lastBackup||0,DB.meta.created||0)>12*3600e3;
  var unpaid=all('invoices').filter(function(i){return i.status!=='Paid'}),owed=unpaid.reduce(function(a,i){return a+invTotal(i)},0);
  var cbs=all('callbacks').filter(function(c){return c.status!=='Done'}).length;
  function render(){
@@ -415,7 +416,7 @@ function showQuote(q){if(!q)return;
 /* calculator */
 V.calc=function(cid){
  topbar('Pricing calculator',{right:'<button class="ib solid" id="qSave" aria-label="Save quote">'+ic('down',20,'#123620',2.2)+'</button>'});
- $('#view').innerHTML='<div class="toolbar" style="margin:-14px -16px 0;top:0;position:relative"><select class="in" id="qCust" aria-label="Customer">'+custOptions(cid)+'</select><button class="btn sm" id="qSave2">Save quote</button></div><iframe class="frame" id="calcF" title="Pricing calculator" src="calc.html"></iframe>';
+ $('#view').innerHTML='<div class="toolbar" style="margin:-14px -16px 0;top:0;position:relative"><select class="in" id="qCust" aria-label="Customer">'+custOptions(cid)+'</select><button class="ib" style="color:var(--g);border-color:var(--line)" id="qNew" aria-label="Add a new customer">'+ic('plus',20,'currentColor',2.2)+'</button><button class="btn sm" id="qSave2">Save quote</button></div><iframe class="frame" id="calcF" title="Pricing calculator" src="calc.html"></iframe>';
  var f=$('#calcF');function size(){var top=$('#qCust').getBoundingClientRect().bottom+10;f.style.top=top+'px';f.style.height=(window.innerHeight-top-$('#tabbar').offsetHeight)+'px'}
  size();window.onresize=size;
  function doc(){try{return f.contentDocument}catch(e){return null}}
@@ -426,6 +427,7 @@ V.calc=function(cid){
   if(c.visits==='Monthly'){var mb=d.querySelector('#plan button[data-k="monthly"]');if(mb)mb.click()}}
  f.onload=function(){fill()};
  $('#qCust').onchange=fill;
+ $('#qNew').onclick=function(){customerForm(null,function(nc){$('#qCust').innerHTML=custOptions(nc.id);fill()})};
  function save(){var d=doc(),cidv=$('#qCust').value;if(!d)return;
   if(!cidv){toast('Pick a customer first, then save.');$('#qCust').focus();return}
   var q=d.getElementById('quote');if(!q||!q.querySelector('.tv')){toast('Tick something to price first.');return}
@@ -541,9 +543,10 @@ V.qr=function(){topbar('Callback QR code',{back:true});
  $('#view').innerHTML='<div class="card" style="text-align:center"><img src="qr.svg" alt="QR code for the Renova callback form" style="width:min(80vw,320px);height:auto"><p style="font-weight:600;margin:10px 0 4px">Scan to request a call back</p><p class="muted">Opens your Jotform callback form. Requests go to info@renovaexteriors.co.uk.</p></div><a class="btn o full" href="https://form.jotform.com/263396916793071" target="_blank" rel="noopener">Open the form</a><a class="btn o full" href="qr.svg" download="renova-callback-qr.svg">'+ic('down',18)+'Save the QR code</a>';};
 V.walk=function(){
  topbar('Walk-around quote',{back:true});
- $('#view').innerHTML='<div class="toolbar" style="margin:-14px -16px 0;top:0;position:relative"><select class="in" id="wCust" aria-label="Customer">'+custOptions('')+'</select><button class="btn sm" id="wSave">Save</button></div><iframe class="frame" id="walkF" title="Walk-around quote" src="walkaround.html"></iframe>';
+ $('#view').innerHTML='<div class="toolbar" style="margin:-14px -16px 0;top:0;position:relative"><select class="in" id="wCust" aria-label="Customer">'+custOptions('')+'</select><button class="ib" style="color:var(--g);border-color:var(--line)" id="wNew" aria-label="Add a new customer">'+ic('plus',20,'currentColor',2.2)+'</button><button class="btn sm" id="wSave">Save</button></div><iframe class="frame" id="walkF" title="Walk-around quote" src="walkaround.html"></iframe>';
  var f=$('#walkF');function size(){var top=$('#wCust').getBoundingClientRect().bottom+10;f.style.top=top+'px';f.style.height=(window.innerHeight-top-$('#tabbar').offsetHeight)+'px'}size();window.onresize=size;
  function d(){try{return f.contentDocument}catch(e){return null}}
+ $('#wNew').onclick=function(){customerForm(null,function(nc){$('#wCust').innerHTML=custOptions(nc.id);$('#wCust').onchange.call($('#wCust'))})};
  $('#wCust').onchange=function(){var c=get('customers',this.value),D=d();if(!c||!D||!D.getElementById('cname'))return;
   [['cname',c.name],['caddr',[c.address,c.postcode].filter(Boolean).join(', ')],['lawnEx',c.lawn],['surf',c.drive]].forEach(function(p){var el=D.getElementById(p[0]);if(el&&p[1]){el.value=p[1];el.dispatchEvent(new Event('input',{bubbles:true}))}})};
  $('#wSave').onclick=function(){var D=d(),cid=$('#wCust').value;if(!D)return;
@@ -564,6 +567,56 @@ V.callbacks=function(){topbar('Callback requests',{right:'<button class="ib soli
   $('#cb2',m).onclick=function(){c.status='Done';put('callbacks',c);closeLayer();route()};
   $('#cb3',m).onclick=function(){del('callbacks',c.id);closeLayer();route()}})}});};
 
+
+/* ---------------- live sync (Firebase) ---------------- */
+var CLOUD={on:false,user:null,db:null,status:'off',err:'',last:0},unsubs=[],srT,COLS=['customers','bookings','invoices','quotes','callbacks'];
+var FBU='https://www.gstatic.com/firebasejs/10.12.2/';
+function cloudCfg(){var c=window.RENOVA_FIREBASE;return c&&c.apiKey?c:null}
+function loadScript(src){return new Promise(function(res,rej){var el=document.createElement('script');el.src=src;el.onload=res;el.onerror=rej;document.head.appendChild(el)})}
+function cloudInit(){var cfg=cloudCfg();if(!cfg){CLOUD.status='off';return}
+ CLOUD.status='loading';
+ loadScript(FBU+'firebase-app-compat.js').then(function(){return Promise.all([loadScript(FBU+'firebase-auth-compat.js'),loadScript(FBU+'firebase-firestore-compat.js')])}).then(function(){
+  firebase.initializeApp(cfg);CLOUD.db=firebase.firestore();
+  try{CLOUD.db.enablePersistence({synchronizeTabs:true}).catch(function(){})}catch(e){}
+  firebase.auth().onAuthStateChanged(function(u){CLOUD.user=u;if(u)cloudStart();else{cloudStop();CLOUD.status='signedout'}refreshSyncView()});
+ }).catch(function(){CLOUD.status='nolib';refreshSyncView()})}
+function teamRef(){return CLOUD.db.collection('teams').doc('renova')}
+function clean(o){return JSON.parse(JSON.stringify(o))}
+function applyRemote(k,r){if(!r||!r.id)return false;for(var i=0;i<DB[k].length;i++)if(DB[k][i].id===r.id){if((r.updatedAt||'')>(DB[k][i].updatedAt||'')){DB[k][i]=r;return true}return false}DB[k].push(r);return true}
+function cloudStart(){cloudStop();CLOUD.on=true;CLOUD.status='connecting';
+ COLS.forEach(function(k){var first=true;
+  unsubs.push(teamRef().collection(k).onSnapshot(function(snap){var changed=false;
+   snap.docChanges().forEach(function(ch){if(ch.type!=='removed'&&applyRemote(k,ch.doc.data()))changed=true});
+   if(first){first=false;var remote={};snap.forEach(function(d){remote[d.id]=d.data().updatedAt||''});
+    DB[k].forEach(function(r){if(remote[r.id]===undefined||(r.updatedAt||'')>remote[r.id])pushRec(k,r)})}
+   if(changed){persist();softRefresh()}
+   CLOUD.status='live';CLOUD.err='';CLOUD.last=Date.now();refreshSyncView()
+  },function(e){CLOUD.status='error';CLOUD.err=e&&e.message||'';refreshSyncView()}))});
+ unsubs.push(teamRef().collection('meta').doc('settings').onSnapshot(function(d){
+  var x=d.exists?d.data():null;
+  if(x&&(x.settingsAt||'')>(DB.settingsAt||'')){var keep=DB.settings.deviceName;DB.settings=Object.assign({},DB.settings,x.settings||{},{deviceName:keep});DB.settingsAt=x.settingsAt;persist();softRefresh()}
+  else if(DB.settingsAt&&(!x||(DB.settingsAt>(x.settingsAt||''))))pushSettings()},function(){}));}
+function cloudStop(){unsubs.forEach(function(u){try{u()}catch(e){}});unsubs=[];CLOUD.on=false}
+function pushRec(k,r){if(!CLOUD.on||!CLOUD.user||!r||!r.id)return;teamRef().collection(k).doc(r.id).set(clean(r)).catch(function(e){CLOUD.status='error';CLOUD.err=e&&e.message||'';refreshSyncView()})}
+function pushSettings(){if(!CLOUD.on||!CLOUD.user)return;var x=Object.assign({},DB.settings);delete x.deviceName;teamRef().collection('meta').doc('settings').set({settings:clean(x),settingsAt:DB.settingsAt||nowISO()}).catch(function(){})}
+function pushAll(){if(!CLOUD.on)return;COLS.forEach(function(k){DB[k].forEach(function(r){pushRec(k,r)})});pushSettings()}
+function busy(){var a=document.activeElement;return $('#layer').innerHTML||(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))}
+function softRefresh(){clearTimeout(srT);srT=setTimeout(function(){var h=location.hash||'#home';
+ if(busy()||/^#(calc|walk|settings|doc|qr|sync)/.test(h)||/\/edit$|#invoice\/(new|fromquote)/.test(h))return;route(true)},400)}
+function refreshSyncView(){if((location.hash||'').indexOf('#sync')===0&&!busy())V.sync()}
+function cloudCard(){var st=CLOUD.status,u=CLOUD.user,h='<section class="card"><h2 class="h2">Live sync</h2>';
+ if(st==='off')h+='<p style="margin:8px 0 0">Live sync isn\'t switched on yet. Your data is saved on this device, and you can still use the sync file below.</p>';
+ else if(st==='nolib'||st==='loading')h+='<p style="margin:8px 0 0">'+(st==='loading'?'Connecting…':'Can\'t reach live sync right now. Check your signal. Everything still saves on this device and catches up later.')+'</p>';
+ else if(!u)h+='<p style="margin:8px 0 12px">Sign in to keep this device in step with your other devices and with Al.</p><div class="form" style="margin-top:0"><label class="f">Email<input class="in" id="lsE" type="email" autocomplete="username"></label><label class="f">Password<input class="in" id="lsP" type="password" autocomplete="current-password"></label><button class="btn full" id="lsIn">Sign in</button></div>';
+ else{var t=CLOUD.last?new Date(CLOUD.last):null;
+  h+='<p style="margin:8px 0 4px"><span class="pill '+(st==='live'?'p-green':st==='error'?'p-red':'p-gold')+'">'+(st==='live'?'On':st==='error'?'Problem':'Connecting')+'</span> Signed in as '+esc(u.email)+'</p>'+
+  (st==='error'?'<p class="muted" style="color:var(--red)">'+esc(CLOUD.err||'Something went wrong.')+'</p>':'<p class="muted">Changes save straight away and show on your other devices within seconds.'+(t?' Last update '+pad(t.getHours())+':'+pad(t.getMinutes())+'.':'')+' No signal? It catches up when you\'re back online.</p>')+
+  '<button class="btn sm o" id="lsOut" style="margin-top:10px">Sign out</button>'}
+ return h+'</section>'}
+function bindCloudCard(){var i=$('#lsIn');if(i)i.onclick=function(){var e=$('#lsE').value.trim(),pw=$('#lsP').value;if(!e||!pw){toast('Enter your email and password.');return}i.disabled=true;
+  firebase.auth().signInWithEmailAndPassword(e,pw).then(function(){toast('Signed in. Syncing now.')}).catch(function(err){var c=err&&err.code||'';toast(/password|credential|user-not-found|invalid/.test(c)?'Email or password is wrong.':/network/.test(c)?'No signal. Try again when you\'re online.':'Couldn\'t sign in.');i.disabled=false})};
+ var o=$('#lsOut');if(o)o.onclick=function(){confirmBox('Sign out of live sync on this device? Your data stays on the device.','Sign out',function(){firebase.auth().signOut()})}}
+
 /* sync & backup */
 function payload(){return JSON.stringify({app:'renova',v:1,from:DB.settings.deviceName||DB.meta.device,at:nowISO(),data:{customers:DB.customers,bookings:DB.bookings,invoices:DB.invoices,quotes:DB.quotes,callbacks:DB.callbacks,settings:DB.settings,settingsAt:DB.settingsAt||''}})}
 function fileName(){var d=new Date();return 'renova-sync-'+ymd(d)+'-'+pad(d.getHours())+pad(d.getMinutes())+'.json'}
@@ -577,13 +630,13 @@ function merge(inc){var added=0,updated=0;
  ['customers','bookings','invoices','quotes','callbacks'].forEach(function(k){var map={};DB[k].forEach(function(r,i){map[r.id]=i});
   (inc[k]||[]).forEach(function(r){if(!r||!r.id)return;if(map[r.id]==null){DB[k].push(r);if(!r.deleted)added++}else{var cur=DB[k][map[r.id]];if((r.updatedAt||'')>(cur.updatedAt||'')){DB[k][map[r.id]]=r;updated++}}})});
  if(inc.settings&&(inc.settingsAt||'')>(DB.settingsAt||'')){var keep=DB.settings.deviceName;DB.settings=Object.assign({},DB.settings,inc.settings,{deviceName:keep});DB.settingsAt=inc.settingsAt}
- DB.meta.lastSyncIn=Date.now();persist();return [added,updated]}
+ DB.meta.lastSyncIn=Date.now();persist();pushAll();return [added,updated]}
 V.sync=function(){topbar('Sync & backup');
  var lb=DB.meta.lastBackup,ago=lb?Math.round((Date.now()-lb)/36e5):null,persisted='';
- $('#view').innerHTML='<section class="card"><h2 class="h2">Send my data</h2><p style="margin:8px 0 12px">Makes one file with everything in the app. Send it to Al on WhatsApp, or save it to your email or Drive as a backup.</p><button class="btn full" id="sShare">'+ic('share',18)+'Sync now</button><p class="muted" style="margin-top:8px">'+(lb?'Last synced '+(ago<1?'less than an hour':ago+' hour'+(ago===1?'':'s'))+' ago.':'Not synced yet.')+' The app reminds you every 12 hours.</p></section>'+
+ $('#view').innerHTML=cloudCard()+'<section class="card"><h2 class="h2">Backup file</h2><p style="margin:8px 0 12px">Makes one file with everything in the app. Send it to Al on WhatsApp, or save it to your email or Drive as a backup.</p><button class="btn full" id="sShare">'+ic('share',18)+'Sync now</button><p class="muted" style="margin-top:8px">'+(lb?'Last synced '+(ago<1?'less than an hour':ago+' hour'+(ago===1?'':'s'))+' ago.':'Not synced yet.')+' The app reminds you every 12 hours.</p></section>'+
  '<section class="card"><h2 class="h2">Load a sync file</h2><p style="margin:8px 0 12px">Open a file Al sent you, or one of your backups. New things are added and anything changed updates to the newest version. Nothing gets wiped.</p><button class="btn o full" id="sLoad">'+ic('down',18)+'Choose a sync file</button></section>'+
  '<section class="card"><h2 class="h2">This phone</h2><p style="margin:8px 0 0">'+all('customers').length+' customers · '+all('bookings').length+' bookings · '+all('invoices').length+' invoices · '+all('quotes').length+' quotes</p><p class="muted" id="pst" style="margin-top:6px"></p></section>';
- $('#sShare').onclick=shareSync;$('#sLoad').onclick=function(){$('#importFile').value='';$('#importFile').click()};
+ bindCloudCard();$('#sShare').onclick=shareSync;$('#sLoad').onclick=function(){$('#importFile').value='';$('#importFile').click()};
  if(navigator.storage&&navigator.storage.persisted)navigator.storage.persisted().then(function(p){var el=$('#pst');if(el)el.textContent=p?'Your data is protected from being cleared by the phone.':'Tip: install the app to your home screen so the phone keeps your data safe.'});};
 $('#importFile').onchange=function(){var f=this.files[0];if(!f)return;var r=new FileReader();r.onload=function(){try{var o=JSON.parse(r.result);if(!o||o.app!=='renova'||!o.data)throw 0;var res=merge(o.data);toast('Loaded: '+res[0]+' new, '+res[1]+' updated');go('#home')}catch(e){toast('That doesn\'t look like a Renova sync file.')}};r.readAsText(f)};
 
@@ -594,21 +647,21 @@ V.settings=function(){topbar('Settings');var s=DB.settings;
  '<section class="card form" style="margin:0"><h2 class="h2">On your invoices</h2>'+fld('bizName','Business name')+fld('tagline','Line under the name')+fld('phone','Contact number','tel')+fld('email','Email','email')+'<div class="g2">'+fld('accName','Account name')+fld('sortCode','Sort code')+'</div>'+fld('accNo','Account number')+'<div class="g2">'+fld('invPrefix','Number starts with')+fld('nextInv','Next number')+'</div><label class="f">Payment terms<textarea class="in" name="terms">'+esc(s.terms)+'</textarea></label><label class="f">Thank-you line<textarea class="in" name="thanks">'+esc(s.thanks)+'</textarea></label></section>'+
  '<section class="card form" style="margin:0"><h2 class="h2">This phone</h2>'+fld('deviceName','Whose phone is this? (shows on sync files)')+'</section>'+
  '<button class="btn full" id="stSave">Save settings</button><p class="muted" style="text-align:center">Calculator prices and member discounts are set inside the calculator itself.</p>';
- $('#stSave').onclick=function(){var m=$('#view');Object.keys(DEF_SETTINGS).forEach(function(k){var el=m.querySelector('[name="'+k+'"]');if(el)s[k]=el.value.trim()});DB.settingsAt=nowISO();persist();toast('Settings saved')};};
+ $('#stSave').onclick=function(){var m=$('#view');Object.keys(DEF_SETTINGS).forEach(function(k){var el=m.querySelector('[name="'+k+'"]');if(el)s[k]=el.value.trim()});DB.settingsAt=nowISO();persist();pushSettings();toast('Settings saved')};};
 
 /* ---------------- router ---------------- */
-function route(){closeLayer();window.onresize=null;$('#view').oninput=null;
+function route(keep){closeLayer();window.onresize=null;$('#view').oninput=null;
  var h=(location.hash||'#home').slice(1).split('/'),name=h[0]||'home';if(!V[name])name='home';
  var tabMap={doc:'',customer:'#customers',invoice:'#invoices',calc:'#calc',calendar:'#calendar',customers:'#customers',invoices:'#invoices',home:'#home'};
  tabs(tabMap[name]||'');
- $('#view').innerHTML='';V[name](h[1],h[2]);window.scrollTo(0,0);}
+ $('#view').innerHTML='';V[name](h[1],h[2]);if(!keep)window.scrollTo(0,0);}
 document.addEventListener('click',function(e){var t=e.target.closest('[data-act]');if(!t)return;var a=t.dataset.act;
  if(a==='menu')openMenu();else if(a==='close')closeLayer();else if(a==='back'){if(history.length>1)history.back();else go('#home')}
  else if(a==='newbk')bookingForm(null);else if(a==='newcust')customerForm(null);});
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&$('#layer').innerHTML)closeLayer()});
-window.addEventListener('hashchange',route);
+window.addEventListener('hashchange',function(){route()});
 
-load();persist();
+load();persist();cloudInit();
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});
 if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(function(){})}
 // 12-hour safety copy: if it's been 12+ hours, save a backup file to Downloads once when the app opens
