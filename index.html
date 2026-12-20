@@ -524,10 +524,19 @@ function invHTML(i){var s=DB.settings,c=get('customers',i.customerId),d=parseYmd
 /* forms */
 V.forms=function(){topbar('Forms');
  function row(href,title,sub,col,icon,attr){return '<a class="li" href="'+href+'"'+(attr||'')+'><span style="width:38px;height:38px;border-radius:10px;background:'+col+';display:flex;align-items:center;justify-content:center;flex:none">'+ic(icon,18,'#fff',1.7)+'</span><span class="grow"><span class="t" style="display:block">'+title+'</span><span class="s" style="display:block">'+sub+'</span></span>'+ic('chev',16,'#8A6A22',2)+'</a>'}
- $('#view').innerHTML='<section style="display:flex;flex-direction:column;gap:8px"><h2 class="h2">On site</h2><div class="list">'+row('#walk','Walk-around quote','Fill in on site, save to a customer','#1B4D2E','forms')+row('forms/Renova_Free_Property_Survey.pdf','Property survey','Customer checklist, no prices (PDF)','#1B4D2E','house',' target="_blank" download')+'</div></section>'+
- '<section style="display:flex;flex-direction:column;gap:8px"><h2 class="h2">Care plans</h2><div class="list">'+row('forms/Renova_Classic_Care_Plan.pdf','Classic care plan','PDF to send or print','#9A5A26','leaf',' target="_blank" download')+row('forms/Renova_Signature_Care_Plan.pdf','Signature care plan','PDF to send or print','#5F6D77','leaf',' target="_blank" download')+row('forms/Renova_Platinum_Care_Plan.pdf','Platinum care plan','PDF to send or print','#1F6B3C','leaf',' target="_blank" download')+'</div></section>'+
+ $('#view').innerHTML='<section style="display:flex;flex-direction:column;gap:8px"><h2 class="h2">On site</h2><div class="list">'+row('#walk','Walk-around quote','Fill in on site, save to a customer','#1B4D2E','forms')+row('#doc/survey','Property survey','Customer checklist, no prices','#1B4D2E','house')+'</div></section>'+
+ '<section style="display:flex;flex-direction:column;gap:8px"><h2 class="h2">Care plans</h2><div class="list">'+row('#doc/classic','Classic care plan','View, send or print','#9A5A26','leaf')+row('#doc/signature','Signature care plan','View, send or print','#5F6D77','leaf')+row('#doc/platinum','Platinum care plan','View, send or print','#1F6B3C','leaf')+'</div></section>'+
  '<section style="display:flex;flex-direction:column;gap:8px"><h2 class="h2">Other</h2><div class="list">'+row('#qr','Callback form QR code','Show it to someone to scan','#2B2B2B','qr')+row('#invoice/new','New invoice','In your REN layout','#2B2B2B','doc')+'</div></section>'+
- '<p class="muted" style="text-align:center">Tapping a PDF saves it to your phone so you can send it on WhatsApp or email.</p>';};
+ '';};
+
+var DOCS={survey:['Property survey','Renova_Free_Property_Survey'],classic:['Classic care plan','Renova_Classic_Care_Plan'],signature:['Signature care plan','Renova_Signature_Care_Plan'],platinum:['Platinum care plan','Renova_Platinum_Care_Plan']};
+V.doc=function(k){var d=DOCS[k];if(!d){go('#forms');return}
+ topbar(d[0],{back:true});var pdf='forms/'+d[1]+'.pdf';
+ $('#view').innerHTML='<div class="g2"><button class="btn" id="dShare">'+ic('share',18)+'Send</button><a class="btn o" href="'+pdf+'" download="'+d[1]+'.pdf">'+ic('down',18)+'Save PDF</a></div>'+
+ [1,2,3].map(function(n){return '<img src="docs/'+k+'-'+n+'.jpg" alt="'+esc(d[0])+', page '+n+'" style="width:100%;height:auto;display:block;border-radius:6px;box-shadow:0 2px 10px rgba(0,0,0,.12);background:#fff" loading="'+(n>1?'lazy':'eager')+'">'}).join('')+
+ '<p class="muted" style="text-align:center">Send shares the PDF on WhatsApp, email or anything else on your phone.</p>';
+ $('#dShare').onclick=function(){var b=this;b.disabled=true;fetch(pdf).then(function(r){return r.blob()}).then(function(bl){var f=new File([bl],d[1]+'.pdf',{type:'application/pdf'});
+  if(navigator.canShare&&navigator.canShare({files:[f]}))return navigator.share({files:[f],title:d[0]});var a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download=d[1]+'.pdf';a.click();toast('Saved to your Downloads')}).catch(function(e){if(!e||e.name!=='AbortError')toast('Couldn\'t open the share menu. Use Save PDF instead.')}).then(function(){b.disabled=false})};};
 V.qr=function(){topbar('Callback QR code',{back:true});
  $('#view').innerHTML='<div class="card" style="text-align:center"><img src="qr.svg" alt="QR code for the Renova callback form" style="width:min(80vw,320px);height:auto"><p style="font-weight:600;margin:10px 0 4px">Scan to request a call back</p><p class="muted">Opens your Jotform callback form. Requests go to info@renovaexteriors.co.uk.</p></div><a class="btn o full" href="https://form.jotform.com/263396916793071" target="_blank" rel="noopener">Open the form</a><a class="btn o full" href="qr.svg" download="renova-callback-qr.svg">'+ic('down',18)+'Save the QR code</a>';};
 V.walk=function(){
@@ -590,7 +599,7 @@ V.settings=function(){topbar('Settings');var s=DB.settings;
 /* ---------------- router ---------------- */
 function route(){closeLayer();window.onresize=null;$('#view').oninput=null;
  var h=(location.hash||'#home').slice(1).split('/'),name=h[0]||'home';if(!V[name])name='home';
- var tabMap={customer:'#customers',invoice:'#invoices',calc:'#calc',calendar:'#calendar',customers:'#customers',invoices:'#invoices',home:'#home'};
+ var tabMap={doc:'',customer:'#customers',invoice:'#invoices',calc:'#calc',calendar:'#calendar',customers:'#customers',invoices:'#invoices',home:'#home'};
  tabs(tabMap[name]||'');
  $('#view').innerHTML='';V[name](h[1],h[2]);window.scrollTo(0,0);}
 document.addEventListener('click',function(e){var t=e.target.closest('[data-act]');if(!t)return;var a=t.dataset.act;
