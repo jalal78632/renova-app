@@ -140,7 +140,10 @@ textarea.in{min-height:84px;resize:vertical}
 .inv .gold{color:#B8903A;font-weight:700;font-size:10px;letter-spacing:.06em}
 .inv .box{display:grid;grid-template-columns:1fr 1fr;border:1px solid #E6E4DD;background:#F4F4F0}
 .inv .box>div{padding:10px 12px}.inv .box>div+div{border-left:1px solid #E6E4DD}
-.inv table{border-collapse:collapse;width:84%;margin:16px 0 8px auto}
+.inv table{border-collapse:collapse;width:74%;margin:16px auto 8px}
+.inv .planb{text-align:center;margin:0 0 16px;padding:10px 0 12px;border-bottom:1px solid #E8DCC0}
+.inv .planb .pn{font-size:22px;font-weight:700;color:#1B4D2E}
+.inv .planb .pt{font-size:10.5px;color:#B8903A;font-weight:700;letter-spacing:.02em;margin-top:2px}
 .inv th{background:#1B4D2E;color:#fff;font-size:9.5px;text-align:right;padding:7px 9px}.inv th:first-child{text-align:left}
 .inv td{border:1px solid #E6E4DD;padding:7px 9px;text-align:right;vertical-align:top}.inv td:first-child{text-align:left}
 .inv tbody tr:nth-child(odd){background:#F9F9F6}
@@ -551,10 +554,10 @@ function invHTML(i){var s=DB.settings,c=get('customers',i.customerId),d=parseYmd
  var bill=[i.billTo||(c&&c.name)||''].concat(c?[c.address,[c.area,c.postcode].filter(Boolean).join(' ')]:[]).filter(Boolean);
  var sub=invSub(i);
  return '<div class="inv"><div class="hd"><img src="logo.jpg" alt="Renova Exteriors"><div class="r"><h1>INVOICE</h1><div class="gold" style="margin:4px 0 12px">'+esc(s.bizName.toUpperCase())+'</div><p>Invoice No. '+esc(i.number)+'</p><p>Invoice Date '+day+'<sup>'+sfx+'</sup> '+MON[d.getMonth()]+' '+d.getFullYear()+'</p><p>Payment Terms Due on receipt</p></div></div>'+
- '<div class="box"><div><div class="gold">BILLED TO</div>'+bill.map(function(x){return '<p>'+esc(x)+'</p>'}).join('')+'</div><div><div class="gold">FROM</div><p>'+esc(s.bizName)+'</p><p>'+esc(s.tagline)+'</p><p style="margin-bottom:12px">Contact details: '+esc(s.phone)+'</p>'+(s.accName?'<p>Account name: '+esc(s.accName)+'</p>':'')+(s.sortCode?'<p>SORT CODE: '+esc(s.sortCode)+'</p>':'')+(s.accNo?'<p>Account no: '+esc(s.accNo)+'</p>':'')+'</div></div>'+
- '<table><thead><tr><th>DESCRIPTION</th><th>QTY</th><th>RATE</th><th>AMOUNT</th></tr></thead><tbody>'+(i.items||[]).map(function(x){return '<tr><td><b>'+esc(x.d)+'</b>'+(x.s?'<small>'+esc(x.s)+'</small>':'')+'</td><td>'+esc(x.q)+(x.u?' '+esc(x.u):'')+'</td><td>'+money(x.r)+'</td><td>'+money(num(x.q)*num(x.r))+'</td></tr>'}).join('')+'</tbody></table>'+
- '<div class="sum"><div>SUBTOTAL</div><div>'+money(sub)+'</div>'+(num(i.discount)?'<div style="color:#B8903A">'+esc((i.discLabel||'Discount').toUpperCase())+'</div><div style="color:#B8903A">−'+money(i.discount)+'</div>':'')+'<div class="tot">TOTAL DUE</div><div class="tot v">'+money(invTotal(i))+'</div></div>'+
- '<div class="box"><div><p><b>Thank you for choosing '+esc(s.bizName)+'.</b></p><p>'+esc(s.thanks)+'</p></div><div><div class="gold">PAYMENT</div><p style="margin-bottom:12px">'+esc(s.terms)+'</p>'+(i.notes?'<p><b>Notes</b></p><p>'+esc(i.notes)+'</p>':'')+'<p>Please retain this invoice for your records</p></div></div></div>'}
+ (i.plan?'<div class="planb"><div class="pn">'+esc(i.plan.name)+'</div><div class="pt">'+esc(i.plan.tag)+' · your garden looked after through every season · 12-month plan, '+(i.plan.visits||4)+' seasonal visits</div></div>':'')+'<div class="box"><div><div class="gold">BILLED TO</div>'+bill.map(function(x){return '<p>'+esc(x)+'</p>'}).join('')+'</div><div><div class="gold">FROM</div><p>'+esc(s.bizName)+'</p><p>'+esc(s.tagline)+'</p><p style="margin-bottom:12px">Contact details: '+esc(s.phone)+'</p>'+(s.accName?'<p>Account name: '+esc(s.accName)+'</p>':'')+(s.sortCode?'<p>SORT CODE: '+esc(s.sortCode)+'</p>':'')+(s.accNo?'<p>Account no: '+esc(s.accNo)+'</p>':'')+'</div></div>'+
+ '<table><thead><tr><th>DESCRIPTION</th><th>QTY</th><th>RATE</th><th>AMOUNT</th></tr></thead><tbody>'+(i.items||[]).map(function(x){return '<tr><td><b>'+esc(x.d)+'</b>'+(x.s?'<small>'+esc(x.s)+'</small>':'')+'</td><td>'+esc(x.qt||(x.q+(x.u?' '+x.u:'')))+'</td><td>'+(x.qt!=null?esc(x.rt||''):money(x.r))+'</td><td>'+money(num(x.q)*num(x.r))+'</td></tr>'}).join('')+'</tbody></table>'+
+ '<div class="sum"><div>SUBTOTAL</div><div>'+money(sub)+'</div>'+(num(i.discount)?'<div style="color:#B8903A">'+esc((i.discLabel||'Discount').toUpperCase())+'</div><div style="color:#B8903A">−'+money(i.discount)+'</div>':'')+'<div class="tot">'+(i.plan?'TOTAL DUE · 12-MONTH PLAN':'TOTAL DUE')+'</div><div class="tot v">'+money(invTotal(i))+'</div>'+(i.plan?'<div style="grid-column:1/-1;font-weight:600;color:#B8903A;font-size:11px">or pay in 4: '+money(invTotal(i)/4)+' per season</div>':'')+'</div>'+
+ '<div class="box"><div><p><b>Thank you for choosing '+esc(s.bizName)+'.</b></p><p>'+esc(s.thanks)+'</p></div><div><div class="gold">PAYMENT</div><p style="margin-bottom:12px">'+esc(s.terms)+'</p>'+((i.notes||i.plan)?'<p><b>Notes</b></p>':'')+(i.notes?'<p>'+esc(i.notes)+'</p>':'')+(i.plan?'<p>Pay in full, quarterly or monthly, whichever suits you best.</p>':'')+'<p>Please retain this invoice for your records</p></div></div></div>'}
 
 /* forms */
 V.forms=function(){topbar('Forms');
@@ -576,19 +579,65 @@ V.qr=function(){topbar('Callback QR code',{back:true});
  $('#view').innerHTML='<div class="card" style="text-align:center"><img src="qr.svg" alt="QR code for the Renova callback form" style="width:min(80vw,320px);height:auto"><p style="font-weight:600;margin:10px 0 4px">Scan to request a call back</p><p class="muted">Opens your Jotform callback form. Requests go to info@renovaexteriors.co.uk.</p></div><a class="btn o full" href="https://form.jotform.com/263396916793071" target="_blank" rel="noopener">Open the form</a><a class="btn o full" href="qr.svg" download="renova-callback-qr.svg">'+ic('down',18)+'Save the QR code</a>';};
 V.walk=function(){
  topbar('Walk-around quote',{back:true});
- $('#view').innerHTML='<div class="toolbar" style="margin:-14px -16px 0;top:0;position:relative"><select class="in" id="wCust" aria-label="Customer">'+custOptions('')+'</select><button class="ib" style="color:var(--g);border-color:var(--line)" id="wNew" aria-label="Add a new customer">'+ic('plus',20,'currentColor',2.2)+'</button><button class="btn sm" id="wSave">Save</button></div><iframe class="frame" id="walkF" title="Walk-around quote" src="walkaround.html"></iframe>';
+ $('#view').innerHTML='<div class="toolbar" style="margin:-14px -16px 0;top:0;position:relative"><select class="in" id="wCust" aria-label="Customer">'+custOptions('')+'</select><button class="ib" style="color:var(--g);border-color:var(--line)" id="wNew" aria-label="Add a new customer">'+ic('plus',20,'currentColor',2.2)+'</button><button class="btn sm o" id="wSave">Save</button><button class="btn sm" id="wInv">Invoice</button></div><iframe class="frame" id="walkF" title="Walk-around quote" src="walkaround.html"></iframe>';
  var f=$('#walkF');function size(){var top=$('#wCust').getBoundingClientRect().bottom+10;f.style.top=top+'px';f.style.height=(window.innerHeight-top-$('#tabbar').offsetHeight)+'px'}size();window.onresize=size;
  function d(){try{return f.contentDocument}catch(e){return null}}
+ function q(){try{return f.contentWindow.renovaQuote()}catch(e){return null}}
  $('#wNew').onclick=function(){customerForm(null,function(nc){$('#wCust').innerHTML=custOptions(nc.id);$('#wCust').onchange.call($('#wCust'))})};
  $('#wCust').onchange=function(){var c=get('customers',this.value),D=d();if(!c||!D||!D.getElementById('cname'))return;
   [['cname',c.name],['caddr',[c.address,c.postcode].filter(Boolean).join(', ')],['lawnEx',c.lawn],['surf',c.drive]].forEach(function(p){var el=D.getElementById(p[0]);if(el&&p[1]){el.value=p[1];el.dispatchEvent(new Event('input',{bubbles:true}))}})};
- $('#wSave').onclick=function(){var D=d(),cid=$('#wCust').value;if(!D)return;
-  if(!cid){var nm=(D.getElementById('cname')||{}).value;if(!nm){toast('Pick a customer, or type their name in the form.');return}
-   var nc=put('customers',{name:nm,address:(D.getElementById('caddr')||{}).value||'',status:'Lead',pkg:'None',lawn:(D.getElementById('lawnEx')||{}).value||'',drive:(D.getElementById('surf')||{}).value||''});cid=nc.id;$('#wCust').innerHTML=custOptions(cid)}
-  var hero=D.getElementById('hero'),opts=D.getElementById('opts'),brk=D.getElementById('brk');
-  var big=hero&&hero.querySelector('.big');
-  var html='<div style="margin-bottom:8px">'+(hero?hero.innerText.replace(/\n+/g,' · '):'')+'</div><h2>Options</h2><table>'+(opts?$$('.opt',opts).map(function(o){return '<tr><td>'+esc(o.querySelector('.nm').firstChild.textContent)+'</td><td>'+esc(o.querySelector('.pr').firstChild.textContent)+'</td></tr>'}).join(''):'')+'</table><h2 style="margin-top:12px">One-off breakdown</h2>'+(brk?brk.innerHTML:'');
-  put('quotes',{customerId:cid,date:ymd(new Date()),kind:'Walk-around',title:'Walk-around quote',total:big?big.textContent.trim():'',rows:[],html:html});toast('Saved to '+cname(cid))};};
+ function ensureCustomer(Q){var cid=$('#wCust').value;
+  if(!cid){if(!Q.name){toast('Pick a customer, or type their name in the form.');return ''}
+   var nc=put('customers',{name:Q.name,address:Q.addr,status:'Lead',pkg:'None',lawn:Q.lawnEx||'',drive:Q.surf||''});cid=nc.id;$('#wCust').innerHTML=custOptions(cid)}
+  else{var c=get('customers',cid),ch=false;if(c&&!c.lawn&&Q.lawnEx){c.lawn=Q.lawnEx;ch=true}if(c&&!c.drive&&Q.surf){c.drive=Q.surf;ch=true}if(c&&!c.address&&Q.addr){c.address=Q.addr;ch=true}if(ch)put('customers',c)}
+  return cid}
+ function saveQuote(Q,cid){var pc=Q.choice!=='one'?Q.choice:'';
+  var html='<div style="margin-bottom:8px">'+esc(pc?Q.pk[pc].name+' Care Plan · '+money(Q.pk[pc].year)+' a year':'One-off job · '+money(Q.one.total))+'</div><h2>Options</h2><table>'+(Q.one.any?'<tr><td>One-off job</td><td>'+money(Q.one.total)+'</td></tr>':'')+['C','S','P'].map(function(k){return '<tr><td>'+esc(Q.pk[k].name)+' Care Plan</td><td>'+money(Q.pk[k].year)+'/yr</td></tr>'}).join('')+'</table>'+
+   (Q.one.lines.length?'<h2 style="margin-top:12px">One-off breakdown</h2><table>'+Q.one.lines.map(function(l){return '<tr><td>'+esc(l[1])+'</td><td>'+money(l[2])+'</td></tr>'}).join('')+'</table>':'')+(Q.items.length?'<h2 style="margin-top:12px">Found on the walk-around</h2><p>'+esc(Q.items.join(', '))+'</p>':'');
+  return put('quotes',{customerId:cid,date:ymd(new Date()),kind:'Walk-around',title:pc?Q.pk[pc].name+' Care Plan quote':'One-off job quote',total:money(pc?Q.pk[pc].year:Q.one.total),rows:[],html:html,walk:Q})}
+ $('#wSave').onclick=function(){var Q=q();if(!Q)return;var cid=ensureCustomer(Q);if(!cid)return;saveQuote(Q,cid);toast('Saved to '+cname(cid))};
+ $('#wInv').onclick=function(){var Q=q();if(!Q)return;
+  if(Q.choice==='one'&&!Q.one.any){toast('Tick what needs doing first.');return}
+  var cid=ensureCustomer(Q);if(!cid)return;saveQuote(Q,cid);
+  var inv=walkInvoice(Q,cid);var m=inv.number.match(/-(\d+)$/);if(m&&+m[1]>=num(DB.settings.nextInv)){DB.settings.nextInv=+m[1]+1;DB.settingsAt=nowISO();persist();pushSettings()}
+  inv=put('invoices',inv);toast('Invoice '+inv.number+' created');go('#invoice/'+inv.id)};};
+
+/* turn a walk-around into a clean invoice: merged lines, plain names */
+var PROMO='Want your garden looking like this all year round? Our care plans look after it through every season, for less than booking each job separately. Ask us for a free care plan quote.';
+function r2(n){return Math.round(n*100)/100}
+function walkInvoice(Q,cid){var c=get('customers',cid),lawn=Math.round(Q.lawn),area=Math.round(Q.lawn+Q.surf),inv={number:nextNumber(),date:ymd(new Date()),customerId:cid,billTo:c?c.name:Q.name,status:'Unpaid',items:[],discount:0,discLabel:''};
+ function add(d,sd,amt,qt,rt){if(amt>0.004)inv.items.push({d:d,s:sd,q:1,u:'',r:r2(amt),qt:qt||'1 service',rt:rt||''})}
+ if(Q.choice==='one'){var B={},has={},vip=0,base=0,ex=[];
+  Q.one.lines.forEach(function(l){var g=l[0],n=l[1],v=l[2];
+   if(g==='x'){ex.push(l);return}
+   if(/^Premium client/.test(n)){vip+=v;return}
+   var k=/^Mowing/.test(n)?'mow':/^General tidy/.test(n)?'tidy':/clearance$/i.test(n)&&!/weed/i.test(n)?'clear':/weed/i.test(n)?'weed':/^Hedge|pruning/i.test(n)?'hedge':/aeration|Scarification|Overseeding|top dressing|Moss/i.test(n)?'lawnT':g==='s'?'surf':/^Green waste/.test(n)?'waste':/^Travel/.test(n)?'trav':'other';
+   B[k]=(B[k]||0)+v;has[n]=1;if(g==='g')base+=v});
+  if(vip&&base){['mow','tidy','clear','weed','hedge','lawnT','other'].forEach(function(k){if(B[k])B[k]+=vip*B[k]/base})}
+  var weedTxt=has['Extensive weed clearance']?'Heavily weeded beds, borders and paving cleared by hand, roots removed':has['Hand weeding']?'Beds, borders and paving hand weeded, roots removed':'Beds, borders and paths weeded';
+  var hedgeTxt=(has['Hedge trimming']||has['Hedge trim, tall/complex']?'Hedges trimmed and shaped':'')+(has['Light pruning']?((has['Hedge trimming']||has['Hedge trim, tall/complex'])?', light shrub pruning':'Light shrub pruning'):'');
+  var lt=['Lawn aeration','Scarification','Overseeding','Organic top dressing'].filter(function(n){return Object.keys(has).some(function(h){return h.indexOf(n)===0})}).map(function(n){return n.replace('Lawn ','').replace('Organic ','').toLowerCase()});if(Object.keys(has).some(function(h){return /^Moss/.test(h)}))lt.push('moss control');
+  var sf=[has['Jet washing']?'jet washed':'',has['Surface treatment']?'moss & algae treatment':'',has['Re-sanding']?'re-sanded':'',has['Sealing']?'sealed':''].filter(Boolean);
+  add('Lawn mowing & edging','Approx. '+lawn+' m² lawn, mowed and edges strimmed',B.mow);
+  if(B.clear)add('Garden clearance','Overgrown areas cleared, lawns, beds and borders tidied, fallen leaves cleared',B.clear+(B.tidy||0));else add('General tidying','Lawns, beds and borders tidied, fallen leaves cleared',B.tidy);
+  add('De-weeding',weedTxt+', across approx. '+area+' m²',B.weed);
+  add(has['Hedge trimming']||has['Hedge trim, tall/complex']?'Hedge trimming':'Pruning',hedgeTxt,B.hedge);
+  add('Lawn treatment',lt.length?lt.join(', ').replace(/^./,function(x){return x.toUpperCase()}):'',B.lawnT);
+  add('Driveway & patio cleaning',Math.round(Q.surf)+' m², '+sf.join(', '),B.surf);
+  add('Waste removal','Collection & disposal'+(Q.bags?', approx. '+Q.bags+' bags':''),B.waste);
+  add('Garden work','',B.other);
+  ex.forEach(function(l){add(l[1],'',l[2])});
+  add('Travel',(Q.trav?Q.trav+' hrs each way':''),B.trav,'1 visit');
+  inv.notes=PROMO;return inv}
+ var k=Q.choice,P=Q.pk[k],L={},n={};P.list.forEach(function(x){var g=x.key==='mow'?'mow':x.key==='maint'?'tidy':/^weed/.test(x.key)?'weed':x.key==='waste'?'waste':/^(jet|chem|sand|seal)$/.test(x.key)?'surf':/^(hedge|prune)$/.test(x.key)?'hedge':'lawnT';L[g]=(L[g]||0)+x.amount;n[x.key]=(n[x.key]||0)+x.n});
+ var tot=Object.keys(L).reduce(function(a,g){return a+L[g]},0),f=tot>0?P.year/tot:0,rows=[];
+ var surfTxt=Math.round(Q.surf)+' m², jet washed'+(n.chem?', moss & algae treatment':'')+(n.sand||n.seal?', re-sanded and sealed once a year':'');
+ [['mow','Lawn mowing & edging','Approx. '+lawn+' m² lawn, every seasonal visit',4,'visits'],['tidy','General tidying','Lawns, beds and borders tidied, leaves cleared',4,'visits'],['weed','De-weeding','Beds, borders and paving across approx. '+area+' m²',4,'visits'],['waste','Waste removal','Green waste collected and taken away',4,'visits'],
+  ['hedge','Hedge trimming & pruning','Hedges trimmed and shaped, light shrub pruning',n.hedge||2,'visits'],['surf','Driveway & patio cleaning',surfTxt,n.jet||2,'cleans'],['lawnT','Lawn treatment programme','Aeration, scarifying, overseeding, top dressing and moss control',1,'per year']]
+ .forEach(function(r){if(L[r[0]]>0.004)rows.push({d:r[1],s:r[2],amt:r2(L[r[0]]*f),cnt:r[3],u:r[4]})});
+ var diff=r2(P.year-rows.reduce(function(a,r){return a+r.amt},0));if(rows.length)rows[0].amt=r2(rows[0].amt+diff);
+ rows.forEach(function(r){inv.items.push({d:r.d,s:r.s,q:1,u:'',r:r.amt,qt:r.u==='per year'?'1 a year':r.cnt+' '+r.u,rt:r.u==='per year'?'':money(r.amt/r.cnt)+(r.u==='cleans'?' / clean':' / visit')})});
+ inv.plan={name:P.name+' Care Plan',tag:P.tag,visits:4};inv.notes='';return inv}
 
 /* callbacks */
 V.callbacks=function(){topbar('Callback requests',{right:'<button class="ib solid" id="cbAdd" aria-label="Add callback request">'+ic('plus',22,'#123620',2.2)+'</button>'});
