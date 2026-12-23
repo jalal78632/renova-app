@@ -246,14 +246,14 @@ function render(){
  SECS.forEach((s,si)=>{const n=s[1].filter(i=>sel.has(i[0])).length;$('n'+si).textContent=n?n+' ticked':''});
  const h=$('hero'),pc=choice!=='one'?choice:'';
  if(!r.items.length){h.innerHTML='<h2>Recommended</h2><div class="big">£0</div><div class="sub">Tap what you see on the walk-around to build the quote.</div>';}
- else if(pc){const t=TIERS[pc];h.innerHTML=`<h2>${pc===rec?'Recommended':'Chosen'} · ${t[0]} Care Plan</h2><div class="pk">${t[1]}</div><div class="big">${money(r.pk[pc])}<span style="font-size:18px;color:#fff;font-weight:500"> /year</span></div><div class="sub">or pay in 4: ${money(r.pk[pc]/4)} a season · ${money(r.pk[pc]/12)} a month${r.exT?` · plus ${money(r.exT)} one-off extras`:''}</div>`;}
+ else if(pc){const t=TIERS[pc];h.innerHTML=`<h2>${pc===rec?'Recommended':'Chosen'} · ${t[0]} Care Plan</h2><div class="pk">${t[1]}</div><div class="big">${money(r.pk[pc])}<span style="font-size:18px;color:#fff;font-weight:500"> per season</span></div><div class="sub">4 seasonal visits a year${r.exT?` · plus ${money(r.exT)} one-off extras`:''}</div>`;}
  else h.innerHTML=`<h2>One-off job</h2><div class="big">${money(r.one)}</div><div class="sub">${rec?'A '+TIERS[rec][0]+' Care Plan is recommended for this garden.':'Only extras ticked, nothing a package covers.'}</div>`;
  const pick=k=>`<button type="button" class="pick" data-pick="${k}" aria-pressed="${choice===k}">${choice===k?'Invoicing this':'Invoice this'}</button>`;
  if(!ad.pk){
   let o=r.any?`<div class="opt${choice==='one'?' rec0':''}"><div class="nm">One-off job<small>Today's work only</small>${pick('one')}</div><div class="pr">${money(r.one)}<small>from the breakdown below</small></div></div>`:'';
-  Object.keys(TIERS).forEach(k=>{const t=TIERS[k],edited=pkOv[k]!=null&&pkOv[k]!=='';o+=`<div class="opt${k===rec?' rec':''}"><div class="nm">${t[0]} Care Plan<small>${t[1]}</small>${pick(k)}</div><div class="pr"><span class="mf big${edited?' ed':''}">£<input type="text" inputmode="decimal" data-pk="${k}" value="${r.pk[k].toFixed(2)}" aria-label="${t[0]} yearly price"></span><small data-q="${k}">a year · pay in 4: ${money(r.pk[k]/4)}${edited?'<br>suggested '+money(r.pkCalc[k]):''}</small></div></div>`});
+  Object.keys(TIERS).forEach(k=>{const t=TIERS[k],edited=pkOv[k]!=null&&pkOv[k]!=='';o+=`<div class="opt${k===rec?' rec':''}"><div class="nm">${t[0]} Care Plan<small>${t[1]}</small>${pick(k)}</div><div class="pr"><span class="mf big${edited?' ed':''}">£<input type="text" inputmode="decimal" data-pk="${k}" value="${r.pk[k].toFixed(2)}" aria-label="${t[0]} yearly price"></span><small data-q="${k}">per season${edited?'<br>suggested '+money(r.pkCalc[k]):''}</small></div></div>`});
   $('opts').innerHTML=o;
- }else Object.keys(TIERS).forEach(k=>{const q=document.querySelector('[data-q="'+k+'"]');if(q)q.textContent='a year · pay in 4: '+money(r.pk[k]/4)});
+ }else Object.keys(TIERS).forEach(k=>{const q=document.querySelector('[data-q="'+k+'"]');if(q)q.textContent='per season'});
  $('exCard').hidden=!r.ex.length;
  if(!ad.ex)$('exList').innerHTML=r.ex.map(n=>`<div class="ex"><span>${esc(n)}</span><span class="f">£<input type="text" inputmode="decimal" data-ex="${esc(n)}" value="${esc(exP[n]||'')}" aria-label="${esc(n)} price"></span></div>`).join('');
  const rows=(a,t)=>a.length?`<tr><td colspan="2"><b>${t}</b></td></tr>`+a.map(x=>{const edited=ov[x[0]]!=null&&ov[x[0]]!=='';return `<tr><td>${esc(x[0])}<span class="rg">suggested ${x[1]===x[2]?money(x[1]):money(x[1])+' – '+money(x[2])}</span></td><td><span class="mf${edited?' ed':''}">£<input type="text" inputmode="decimal" data-line="${esc(x[0])}" value="${x[3].toFixed(2)}" aria-label="${esc(x[0])} price"></span></td></tr>`}).join(''):'';
@@ -261,7 +261,7 @@ function render(){
  if(ad.line===undefined)$('brk').innerHTML=r.any?'<table>'+rows(r.g,'Lawn & garden')+rows(r.s,'Surfaces ('+num('surf')+' m²)')+rows(r.e,'Waste & travel')+(r.ex.length?'<tr><td colspan="2"><b>Extras</b></td></tr>'+r.ex.map(n=>`<tr><td>${esc(n)}</td><td>${money(parseFloat(exP[n])||0)}</td></tr>`).join(''):'')+'</table><div class="otot"><span>One-off total</span><b id="oneTot">'+money(r.one)+'</b></div>'+(anyEd?'<button type="button" class="rst" id="rstP">Reset all prices to suggested</button>':'<p class="muted" style="margin-top:6px">Tap any price to change it.</p>'):'<p class="muted">Nothing ticked yet.</p>';
  else{const t=$('oneTot');if(t)t.textContent=money(r.one)}
  $('refCard').hidden=!r.refer.length;$('refList').innerHTML=r.refer.map(x=>`<li>${esc(x)}: recommend a specialist assessment</li>`).join('');
- $('bar').innerHTML=pc?`<span>${TIERS[pc][0]} Care Plan</span><b>${money(r.pk[pc])}/yr</b><a href="#quote">See quote</a>`:`<span>One-off</span><b>${money(r.one)}</b><a href="#quote">See quote</a>`;
+ $('bar').innerHTML=pc?`<span>${TIERS[pc][0]} Care Plan</span><b>${money(r.pk[pc])}/season</b><a href="#quote">See quote</a>`:`<span>One-off</span><b>${money(r.one)}</b><a href="#quote">See quote</a>`;
  save();return r;
 }
 function save(){try{localStorage.setItem('renova-walk',JSON.stringify({size,sel:[...sel],f:['cname','caddr','lawnEx','surf','cond','bags','trav','seal','disc'].map(id=>$(id).value),wet:$('wet').checked,vip:$('vip').checked,ov,pkOv,choice}))}catch(e){}}
@@ -288,7 +288,7 @@ $('copy').addEventListener('click',async()=>{const r=calc(),rec=TK[r.tier],L=[];
  L.push('Renova Exteriors – your quote');const c=$('cname').value.trim(),a=$('caddr').value.trim();if(c)L.push('For: '+c);if(a)L.push('Property: '+a);L.push('');
  L.push('What we found on the walk-around:');r.items.forEach(i=>L.push('• '+i[1]));L.push('');
  if(r.any)L.push('One-off job: '+money(r.one));
- Object.keys(TIERS).forEach(k=>L.push(TIERS[k][0]+' ('+TIERS[k][1]+')'+(k===rec?' – recommended':'')+': '+money(r.pk[k])+' a year, or '+money(r.pk[k]/12)+' a month'));
+ Object.keys(TIERS).forEach(k=>L.push(TIERS[k][0]+' ('+TIERS[k][1]+')'+(k===rec?' – recommended':'')+': '+money(r.pk[k])+' per season (4 visits a year)'));
  if(r.ex.length)L.push('','Extras (one-off): '+r.ex.map(n=>n+' '+money(parseFloat(exP[n])||0)).join(', '));
  if(r.refer.length)L.push('','We recommend a specialist look at: '+r.refer.join(', '));
  L.push('','All packages are 12 months with 4 seasonal visits.');
@@ -296,7 +296,7 @@ $('copy').addEventListener('click',async()=>{const r=calc(),rec=TK[r.tier],L=[];
 window.renovaQuote=()=>{const r=calc(),rec=TK[r.tier];if(!choice)choice=rec||'one';
  return{name:$('cname').value.trim(),addr:$('caddr').value.trim(),lawn:r.lawn,lawnEx:num('lawnEx'),surf:r.surf,bags:Math.floor(num('bags')),trav:num('trav'),choice,rec,
   one:{lines:[...r.g.map(x=>['g',x[0],x[3]]),...r.s.map(x=>['s',x[0],x[3]]),...r.e.map(x=>['e',x[0],x[3]]),...r.ex.map(n=>['x',n,parseFloat(exP[n])||0])],total:r.one,any:r.any},
-  pk:Object.fromEntries(Object.keys(TIERS).map(k=>[k,{name:TIERS[k][0],tag:TIERS[k][1],year:r.pk[k],list:r.pkList[k]}])),items:r.items.map(i=>i[1]),exTotal:r.exT}};
+  pk:Object.fromEntries(Object.keys(TIERS).map(k=>[k,{name:TIERS[k][0],tag:TIERS[k][1],season:r.pk[k],year:r.pk[k]*4,list:r.pkList[k]}])),items:r.items.map(i=>i[1]),exTotal:r.exT}};
 load();paint();render();
 }
 </script>
